@@ -205,14 +205,14 @@ export function TopologyBootCamp() {
           )}
         </div>
 
-        <div className="mt-5">
-          {deviceMode === 'mobile' ? (
+        <div className="mt-5 space-y-3">
+          {deviceMode === 'mobile' && (
             <div className="flex flex-col items-start justify-between gap-2 rounded-xl border border-emerald-300 bg-emerald-50/80 p-3.5 text-xs text-emerald-950 sm:flex-row sm:items-center dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-200">
               <div>
                 <p className="font-bold">Mobile Pocket Lab Active — No Desktop Packet Tracer Required!</p>
                 <p className="mt-0.5 opacity-90">
                   Use the built-in Pocket Lab simulator below to inspect each device and submit verified screenshots on
-                  your phone or tablet.
+                  your phone or tablet, or optionally download the Packet Tracer file below.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -220,7 +220,7 @@ export function TopologyBootCamp() {
                   id="l0-mobile-banner"
                   compact
                   label="Mobile Pocket Lab mode notice"
-                  text="Mobile Pocket Lab Active. No Desktop Packet Tracer Required. Use the built-in Pocket Lab simulator below to inspect each device and submit verified screenshots on your phone or tablet."
+                  text="Mobile Pocket Lab Active. No Desktop Packet Tracer Required. Use the built-in Pocket Lab simulator below to inspect each device and submit verified screenshots on your phone or tablet, or optionally download the Packet Tracer file below."
                 />
                 <button
                   type="button"
@@ -231,13 +231,17 @@ export function TopologyBootCamp() {
                 </button>
               </div>
             </div>
-          ) : (
-            <PktDownloadCard
-              fileName={COURSE_META.baselinePkt.fileName}
-              localPath={COURSE_META.baselinePkt.url}
-              subtitle="Open this healthy baseline file in Cisco Packet Tracer to complete Stations 0.1–0.6."
-            />
           )}
+
+          <PktDownloadCard
+            fileName={COURSE_META.baselinePkt.fileName}
+            localPath={COURSE_META.baselinePkt.url}
+            subtitle={
+              deviceMode === 'mobile'
+                ? 'Optional: Download if you want to open this baseline in Cisco Packet Tracer.'
+                : 'Open this healthy baseline file in Cisco Packet Tracer to complete Stations 0.1–0.6.'
+            }
+          />
         </div>
       </div>
 

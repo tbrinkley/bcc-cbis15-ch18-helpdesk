@@ -79,14 +79,16 @@ export function LeftTicketPanel({ spec, progress, onOpenTopology }: LeftTicketPa
         </div>
 
         <div className="mt-3 space-y-2">
-          {deviceMode === 'desktop' && (
-            <PktDownloadCard
-              compact
-              fileName={spec.pktFileName}
-              localPath={spec.pktPath}
-              subtitle="Open in Cisco Packet Tracer"
-            />
-          )}
+          <PktDownloadCard
+            compact
+            fileName={spec.pktFileName}
+            localPath={spec.pktPath}
+            subtitle={
+              deviceMode === 'mobile'
+                ? 'Optional: Open in Cisco Packet Tracer'
+                : 'Open in Cisco Packet Tracer'
+            }
+          />
           <button
             type="button"
             onClick={onOpenTopology}

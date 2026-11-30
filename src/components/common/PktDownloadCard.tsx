@@ -17,8 +17,9 @@ export function PktDownloadCard({ fileName, localPath, subtitle, compact }: PktD
     setDownloading(true);
     try {
       const url = await resolvePktDownloadUrl(fileName, localPath);
+      const safeHref = /^https?:\/\//i.test(url) ? url : encodeURI(url);
       const a = document.createElement('a');
-      a.href = url;
+      a.href = safeHref;
       a.download = fileName;
       document.body.appendChild(a);
       a.click();

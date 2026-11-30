@@ -18,6 +18,11 @@ export const COURSE_META = {
     url: assetUrl('assets/pkt/Week 10 - Ch18_BASELINE.pkt'),
     sizeLabel: '72 KB',
   },
+  allPktZip: {
+    fileName: 'CBIS15_Ch18_Packet_Tracer_Files.zip',
+    url: assetUrl('assets/pkt/CBIS15_Ch18_Packet_Tracer_Files.zip'),
+    sizeLabel: '422 KB (All 6 .pkt files)',
+  },
 };
 
 export const COMPTIA_SEVEN_STEPS = [

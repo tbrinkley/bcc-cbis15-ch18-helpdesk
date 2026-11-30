@@ -14,6 +14,7 @@ import {
   Monitor,
   Type,
   VolumeX,
+  FolderDown,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -22,6 +23,7 @@ import { useLabProgress, type ActiveView } from '../../context/LabProgressContex
 import { formatDurationHMS } from '../../services/sessionTimer';
 import { getRankForScore, TICKET_LEVELS } from '../../data/curriculum';
 import { ScoreBreakdownModal } from '../common/ScoreBreakdownModal';
+import { PktDownloadsModal } from '../common/PktDownloadsModal';
 
 export function TopNavBar() {
   const { user, signOut } = useAuth();
@@ -39,6 +41,7 @@ export function TopNavBar() {
   } = useLabProgress();
 
   const [scoreModalOpen, setScoreModalOpen] = useState(false);
+  const [pktModalOpen, setPktModalOpen] = useState(false);
 
   if (!user || !record) return null;
 
@@ -145,6 +148,19 @@ export function TopNavBar() {
 
             {/* Right HUD Controls */}
             <div className="flex items-center gap-1.5">
+              {/* Optional Packet Tracer (.pkt) Downloads Modal Button */}
+              <button
+                type="button"
+                id="open-pkt-downloads-btn"
+                onClick={() => setPktModalOpen(true)}
+                title="Download optional Cisco Packet Tracer (.pkt) lab files"
+                aria-label="Download Cisco Packet Tracer lab files"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2 text-[11px] font-bold text-sky-800 transition hover:border-sky-400 hover:bg-sky-100 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/70"
+              >
+                <FolderDown className="h-3.5 w-3.5" />
+                <span className="hidden lg:inline">.pkt Files</span>
+              </button>
+
               {/* Mobile / Desktop Mode Toggle */}
               <button
                 type="button"
@@ -325,6 +341,8 @@ export function TopNavBar() {
         record={record}
         liveElapsedSeconds={liveElapsedSeconds}
       />
+
+      <PktDownloadsModal open={pktModalOpen} onClose={() => setPktModalOpen(false)} />
     </>
   );
 }

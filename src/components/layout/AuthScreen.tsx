@@ -14,6 +14,7 @@ import {
   Smartphone,
   Monitor,
   Type,
+  FolderDown,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -21,6 +22,7 @@ import { useSpeech } from '../../context/SpeechContext';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { COURSE_META } from '../../data/curriculum';
 import { ReadAloudButton } from '../common/ReadAloudButton';
+import { PktDownloadsModal } from '../common/PktDownloadsModal';
 
 export function AuthScreen() {
   const { signInStudent } = useAuth();
@@ -31,6 +33,7 @@ export function AuthScreen() {
   const [fullName, setFullName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [pktModalOpen, setPktModalOpen] = useState(false);
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,6 +199,16 @@ export function AuthScreen() {
                 <ArrowRight className="h-4 w-4" />
               </button>
 
+              <button
+                type="button"
+                id="auth-open-pkt-downloads-btn"
+                onClick={() => setPktModalOpen(true)}
+                className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-sky-300 bg-sky-50/70 px-4 py-2.5 text-xs font-bold text-sky-900 transition hover:border-sky-400 hover:bg-sky-100/80 dark:border-sky-800/80 dark:bg-sky-950/35 dark:text-sky-200 dark:hover:bg-sky-950/60"
+              >
+                <FolderDown className="h-4 w-4 text-sky-600 dark:text-sky-400" />
+                Download Optional Packet Tracer Files (.pkt / .zip)
+              </button>
+
               <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-3.5 text-xs leading-relaxed text-slate-600 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-400">
                 <p className="font-semibold text-slate-800 dark:text-slate-200">
                   Automatic Local Progress Saving
@@ -321,6 +334,7 @@ export function AuthScreen() {
           </div>
         </section>
       </main>
+      <PktDownloadsModal open={pktModalOpen} onClose={() => setPktModalOpen(false)} />
     </div>
   );
 }
