@@ -14,7 +14,11 @@ import type { TicketLevelProgress, TicketLevelSpec } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
-import { compressImageFile, uploadStudentScreenshot } from '../../services/storageService';
+import {
+  compressImageFile,
+  readRawImageDataUrl,
+  uploadStudentScreenshot,
+} from '../../services/storageService';
 import {
   gradeLevel4Documentation,
   gradeLevel5Escalation,
@@ -34,6 +38,7 @@ export function RightVerificationPanel({
 }: RightVerificationPanelProps) {
   const { user } = useAuth();
   const {
+    record,
     recordTicketScreenshot,
     saveLevel4DocResult,
     saveLevel5EscalationResult,
@@ -41,6 +46,7 @@ export function RightVerificationPanel({
   } = useLabProgress();
 
   const [uploading, setUploading] = useState(false);
+  const [scanStatus, setScanStatus] = useState('Scanning Packet Tracer screenshot...');
   const [uploadErr, setUploadErr] = useState<string | null>(null);
 
   const draftKey = user ? `bcc_cbis15_form_drafts_${user.uid}` : null;
@@ -146,13 +152,33 @@ export function RightVerificationPanel({
 
     setUploadErr(null);
     setUploading(true);
+    setScanStatus('Preparing screenshot for Vision OCR scan...');
     try {
-      const compressed = await compressImageFile(file);
+      // Collect perceptual hashes from all Level 0 stations and all OTHER ticket levels
+      const existingFingerprints: Array<{ label: string; hash: string }> = [];
+      if (record) {
+        for (let st = 1; st <= 6; st++) {
+          const fp = record.level0.stations[st]?.submission?.imageFingerprint;
+          if (fp) existingFingerprints.push({ label: `Station 0.${st}`, hash: fp });
+        }
+        ([1, 2, 3, 4, 5] as const).forEach((lvl) => {
+          if (lvl === spec.levelId) return;
+          const fp = record.levels[lvl]?.screenshotSubmission?.imageFingerprint;
+          if (fp) existingFingerprints.push({ label: `Level ${lvl}`, hash: fp });
+        });
+      }
+
+      const [rawDataUrl, compressed] = await Promise.all([
+        readRawImageDataUrl(file),
+        compressImageFile(file),
+      ]);
       const grade = await gradeStudentScreenshot({
         mode: 'ticket',
         levelId: spec.levelId,
-        imageDataUrl: compressed,
+        imageDataUrl: rawDataUrl,
         fileName: file.name,
+        existingFingerprints,
+        onProgress: (msg) => setScanStatus(msg),
       });
 
       const stored = await uploadStudentScreenshot(
@@ -171,6 +197,7 @@ export function RightVerificationPanel({
         score: grade.passed ? 10 : grade.score,
         feedback: grade.feedback,
         detectedEvidence: grade.detectedEvidence,
+        imageFingerprint: grade.passed ? grade.imageFingerprint : undefined,
         aiSource: grade.aiSource,
       });
     } catch (err) {
@@ -319,7 +346,7 @@ export function RightVerificationPanel({
           <ScreenshotDropPasteZone
             inputId={`ticket-screenshot-upload-${spec.levelId}`}
             busy={uploading}
-            busyLabel="Gemini Vision inspecting Packet Tracer capture..."
+            busyLabel={scanStatus}
             defaultFilePrefix={`level-${spec.levelId}-proof`}
             onImageFile={handleScreenshotFile}
             onError={(msg) => setUploadErr(msg)}

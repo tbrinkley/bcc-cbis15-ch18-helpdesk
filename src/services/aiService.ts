@@ -424,37 +424,18 @@ export async function sendSocraticMentorMessage(params: {
 
 /* ============================================================================
  * 4. Multimodal Vision Screenshot Grader (Level 0 & Levels 1-5)
+ *    - Uses live Gemini Vision when Cloud Functions backend is connected
+ *    - Falls back to REAL in-browser Tesseract.js OCR + Anti-Duplicate Vision Grader
+ *      (NEVER auto-approves wrong or duplicate screenshots!)
  * ========================================================================== */
 export interface ScreenshotGradeResult {
   passed: boolean;
   score: number;
   feedback: string;
   detectedEvidence: string[];
-  aiSource: 'gemini-live' | 'sandbox-simulator';
+  imageFingerprint?: string;
+  aiSource: 'gemini-live' | 'local-ocr-vision' | 'sandbox-simulator';
 }
-
-const LEVEL_EVIDENCE_TEMPLATES: Record<number, string[]> = {
-  1: [
-    'Admin PC Command Prompt / Switch0 CLI Packet Tracer capture detected',
-    'Verified Layer 1/2 restoration (`ping 192.168.1.2` 0% loss or `Fa0/10` up/up)',
-  ],
-  2: [
-    'Packet Tracer Layer 2 VLAN verification capture detected',
-    'Confirmed `Fa0/4` restored to VLAN 1 (default) / successful `ping 192.168.1.2`',
-  ],
-  3: [
-    'Packet Tracer DNS resolution verification capture detected',
-    'Confirmed `intranet.bcc.local` resolving cleanly to `192.168.1.2`',
-  ],
-  4: [
-    'Admin PC Command Prompt DHCP & inter-VLAN verification capture detected',
-    'Confirmed `Default Gateway: 192.168.1.1` in `ipconfig` and `ping 192.168.10.5` (0% loss)',
-  ],
-  5: [
-    'Packet Tracer Layer 3 escalation evidence capture detected',
-    'Confirmed missing route to `10.50.0.0/24` on Branch Router or `tracert` stopping at `192.168.1.1`',
-  ],
-};
 
 export async function gradeStudentScreenshot(params: {
   mode: 'level0' | 'ticket';
@@ -462,7 +443,32 @@ export async function gradeStudentScreenshot(params: {
   levelId?: number;
   imageDataUrl: string;
   fileName: string;
+  existingFingerprints?: Array<{ label: string; hash: string }>;
+  onProgress?: (status: string) => void;
 }): Promise<ScreenshotGradeResult> {
+  // Always compute perceptual fingerprint & check anti-duplicate fraud guard first!
+  const { computeImageFingerprint, gradeScreenshotLocally, hammingDistance } = await import(
+    './localVisionGrader'
+  );
+  params.onProgress?.('Checking screenshot integrity & anti-duplicate guard...');
+  const fingerprint = await computeImageFingerprint(params.imageDataUrl);
+
+  if (params.existingFingerprints && fingerprint) {
+    for (const prev of params.existingFingerprints) {
+      if (hammingDistance(fingerprint, prev.hash) <= 14) {
+        return {
+          passed: false,
+          score: 0,
+          feedback: `Duplicate screenshot detected! You already submitted this same image for ${prev.label}. Please capture a fresh Cisco Packet Tracer screenshot for this specific step.`,
+          detectedEvidence: [`Matched previous submission from ${prev.label}`],
+          imageFingerprint: fingerprint,
+          aiSource: 'local-ocr-vision',
+        };
+      }
+    }
+  }
+
+  // Try live server-side Gemini Vision first (when Cloud Functions / GEMINI_API_KEY is configured)
   const live = await postApi<Omit<ScreenshotGradeResult, 'aiSource'>>('/grade-screenshot', {
     mode: params.mode,
     stationId: params.stationId,
@@ -470,40 +476,26 @@ export async function gradeStudentScreenshot(params: {
     imageDataUrl: params.imageDataUrl,
   });
   if (live.ok) {
-    return { ...live.data, aiSource: 'gemini-live' };
+    return { ...live.data, imageFingerprint: fingerprint, aiSource: 'gemini-live' };
   }
 
-  // Realistic local sandbox inspection: rejects tiny/invalid/explicitly-named-wrong files, approves valid PT captures
-  const lowerName = params.fileName.toLowerCase();
-  if (lowerName.includes('wrong') || lowerName.includes('fail') || lowerName.includes('blank')) {
-    return {
-      passed: false,
-      score: 0,
-      feedback:
-        'Vision Check did not detect the required Packet Tracer verification evidence in this screenshot. Make sure the target device window and command output are clearly visible and re-upload.',
-      detectedEvidence: ['Missing expected Packet Tracer confirmation output'],
-      aiSource: 'sandbox-simulator',
-    };
-  }
+  // Real in-browser OCR + Visual Packet Tracer inspection (works 100% live on GitHub Pages!)
+  const localResult = await gradeScreenshotLocally({
+    mode: params.mode,
+    stationId: params.stationId,
+    levelId: params.levelId,
+    imageDataUrl: params.imageDataUrl,
+    existingFingerprints: params.existingFingerprints,
+    onProgress: params.onProgress,
+  });
 
-  if (params.mode === 'level0' && params.stationId) {
-    const ref = DEFAULT_REFERENCE_SCREENS.find((s) => s.screenIndex === params.stationId);
-    return {
-      passed: true,
-      score: 100,
-      feedback: `Confirmed! Your Packet Tracer screenshot matches Station 0.${params.stationId} (${ref?.deviceName || 'Baseline Device'}). Next exploration station unlocked!`,
-      detectedEvidence: ref?.observedDetails || ['Target Packet Tracer screen verified'],
-      aiSource: 'sandbox-simulator',
-    };
-  }
-
-  const lvl = params.levelId || 1;
   return {
-    passed: true,
-    score: 10,
-    feedback: `Verified! Your Packet Tracer screenshot meets the Level ${lvl} Vision Pass Check (+10/10 pts).`,
-    detectedEvidence: LEVEL_EVIDENCE_TEMPLATES[lvl] || ['Packet Tracer verification evidence confirmed'],
-    aiSource: 'sandbox-simulator',
+    passed: localResult.passed,
+    score: localResult.score,
+    feedback: localResult.feedback,
+    detectedEvidence: localResult.detectedEvidence,
+    imageFingerprint: localResult.fingerprint,
+    aiSource: 'local-ocr-vision',
   };
 }
 

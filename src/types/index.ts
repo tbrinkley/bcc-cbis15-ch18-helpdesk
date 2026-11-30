@@ -41,7 +41,8 @@ export interface ScreenshotSubmission {
   score: number; // 0-100 for Level 0 station, 0-10 for Levels 1-5
   feedback: string;
   detectedEvidence: string[];
-  aiSource: 'gemini-live' | 'sandbox-simulator';
+  imageFingerprint?: string;
+  aiSource: 'gemini-live' | 'local-ocr-vision' | 'sandbox-simulator';
 }
 
 export interface Level0StationProgress {

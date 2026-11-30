@@ -236,9 +236,10 @@ export const LEVEL0_STATIONS: Level0StationSpec[] = [
     clickPath: [
       'Open `Week 10 - Ch18_BASELINE.pkt` in Cisco Packet Tracer.',
       'Click on **Switch0** (2960-24TT) on the left side of the topology.',
-      'Select the **CLI** tab at the top of the device window and press **Enter** until you see `Switch>`.',
-      'Type `show vlan brief` and press **Enter**.',
-      'Capture a screenshot showing VLAN 1 (`default`), VLAN 10 (`Staff`), and VLAN 20 (`Guest`) with their ports.',
+      'Select the **CLI** tab at the top of the device window.',
+      '**Important CLI Hint:** Click inside the CLI text area and press **Enter** (or **Return**) first so the `Switch>` prompt appears before you start typing!',
+      'At the `Switch>` prompt, type `show vlan brief` and press **Enter**.',
+      'Capture a screenshot showing VLAN 1 (`default`), VLAN 10 (`Staff`), and VLAN 20 (`Guest`) with their ports, then press `Ctrl+V` / `⌘V` here.',
     ],
     expectedObservation: 'VLAN 1 (default) includes Fa0/10, VLAN 10 (Staff) has Fa0/2–Fa0/3, and VLAN 20 (Guest) owns Fa0/4.',
     defaultImageUrl: assetUrl('assets/reference/screen-1-switch0-vlan.jpeg'),

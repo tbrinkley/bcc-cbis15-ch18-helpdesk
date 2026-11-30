@@ -17,7 +17,11 @@ import { COURSE_META, LEVEL0_STATIONS } from '../../data/curriculum';
 import { PktDownloadCard } from '../common/PktDownloadCard';
 import { LightboxModal } from '../common/LightboxModal';
 import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
-import { compressImageFile, uploadStudentScreenshot } from '../../services/storageService';
+import {
+  compressImageFile,
+  readRawImageDataUrl,
+  uploadStudentScreenshot,
+} from '../../services/storageService';
 import { gradeStudentScreenshot } from '../../services/aiService';
 
 export function TopologyBootCamp() {
@@ -51,6 +55,7 @@ export function TopologyBootCamp() {
     }
   };
   const [uploading, setUploading] = useState(false);
+  const [scanStatus, setScanStatus] = useState('Scanning screenshot...');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; title: string; caption?: string } | null>(
     null
@@ -68,7 +73,6 @@ export function TopologyBootCamp() {
   const activeProgress = record.level0.stations[activeSpec.stationId];
 
   const isStationUnlocked = (stationId: number) => {
-    if (user.role === 'instructor') return true;
     if (stationId === 1) return true;
     return Boolean(record.level0.stations[stationId - 1]?.completed);
   };
@@ -81,13 +85,31 @@ export function TopologyBootCamp() {
 
     setUploadError(null);
     setUploading(true);
+    setScanStatus('Preparing screenshot for Vision OCR scan...');
     try {
-      const compressedDataUrl = await compressImageFile(file);
+      // Collect perceptual hashes from all OTHER stations & levels to block duplicate reuse
+      const existingFingerprints: Array<{ label: string; hash: string }> = [];
+      for (let st = 1; st <= 6; st++) {
+        if (st === activeSpec.stationId) continue;
+        const fp = record.level0.stations[st]?.submission?.imageFingerprint;
+        if (fp) existingFingerprints.push({ label: `Station 0.${st}`, hash: fp });
+      }
+      ([1, 2, 3, 4, 5] as const).forEach((lvl) => {
+        const fp = record.levels[lvl]?.screenshotSubmission?.imageFingerprint;
+        if (fp) existingFingerprints.push({ label: `Level ${lvl}`, hash: fp });
+      });
+
+      const [rawDataUrl, compressedDataUrl] = await Promise.all([
+        readRawImageDataUrl(file),
+        compressImageFile(file),
+      ]);
       const grade = await gradeStudentScreenshot({
         mode: 'level0',
         stationId: activeSpec.stationId,
-        imageDataUrl: compressedDataUrl,
+        imageDataUrl: rawDataUrl,
         fileName: file.name,
+        existingFingerprints,
+        onProgress: (msg) => setScanStatus(msg),
       });
 
       const uploaded = await uploadStudentScreenshot(
@@ -106,12 +128,9 @@ export function TopologyBootCamp() {
         score: grade.score,
         feedback: grade.feedback,
         detectedEvidence: grade.detectedEvidence,
+        imageFingerprint: grade.passed ? grade.imageFingerprint : undefined,
         aiSource: grade.aiSource,
       });
-
-      if (grade.passed && activeSpec.stationId < 6) {
-        // Keep student on current feedback for a moment or let them click Next Station
-      }
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Failed to verify screenshot.');
     } finally {
@@ -293,9 +312,17 @@ export function TopologyBootCamp() {
                   <Info className="h-3.5 w-3.5 text-sky-500" />
                   Plain-English Device Briefing — {activeSpec.deviceRole}
                 </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-                  {activeSpec.plainEnglishBriefing}
-                </p>
+                <p
+                  className="mt-2 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+                  dangerouslySetInnerHTML={{
+                    __html: activeSpec.plainEnglishBriefing
+                      .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-slate-900 dark:text-white">$1</strong>')
+                      .replace(
+                        /`(.+?)`/g,
+                        '<code class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-sky-800 dark:bg-slate-800 dark:text-sky-300">$1</code>'
+                      ),
+                  }}
+                />
               </div>
 
               <div className="rounded-lg border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-200">
@@ -309,6 +336,17 @@ export function TopologyBootCamp() {
               <h3 className="text-xs font-bold tracking-wider text-slate-500 uppercase dark:text-slate-400">
                 Exact Packet Tracer Click-Path Instructions
               </h3>
+
+              {activeSpec.stationId === 1 && (
+                <div className="mt-2.5 rounded-lg border border-sky-300/80 bg-sky-50 px-3.5 py-2.5 text-xs text-sky-950 dark:border-sky-800/80 dark:bg-sky-950/35 dark:text-sky-200">
+                  <strong className="font-bold">CLI Tip — Press Enter First!</strong> When you open the{' '}
+                  <strong className="font-semibold">CLI</strong> tab on Switch0, click inside the console window and
+                  press <kbd className="rounded border border-sky-400/70 bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-900 dark:border-sky-700 dark:bg-slate-900 dark:text-sky-200">Enter</kbd>{' '}
+                  before typing <code className="font-mono font-semibold">show vlan brief</code> so the{' '}
+                  <code className="font-mono font-semibold">Switch&gt;</code> prompt wakes up.
+                </div>
+              )}
+
               <ol className="mt-3 space-y-2.5">
                 {activeSpec.clickPath.map((step, idx) => (
                   <li key={idx} className="flex items-start gap-3 text-sm text-slate-700 dark:text-slate-200">
@@ -395,15 +433,15 @@ export function TopologyBootCamp() {
             </div>
 
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Paste or upload your Packet Tracer screenshot for <strong>Station {activeSpec.code}</strong>. Gemini
-              Vision will confirm you navigated to the right screen and unlock the next station.
+              Paste or upload your Packet Tracer screenshot for <strong>Station {activeSpec.code}</strong>. Vision AI
+              scans the text and screen evidence to verify you navigated to the right device.
             </p>
 
             <div className="mt-3.5">
               <ScreenshotDropPasteZone
                 inputId={`station-upload-${activeSpec.stationId}`}
                 busy={uploading}
-                busyLabel={`Gemini Vision is verifying Station ${activeSpec.code}...`}
+                busyLabel={scanStatus}
                 defaultFilePrefix={`station-0-${activeSpec.stationId}-pasted`}
                 onImageFile={handleImageFile}
                 onError={(msg) => setUploadError(msg)}

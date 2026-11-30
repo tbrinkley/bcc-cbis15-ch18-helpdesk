@@ -44,6 +44,18 @@ function writeLocalJson(key: string, data: unknown) {
 }
 
 /**
+ * Reads an uploaded/pasted image File at full native resolution (lossless) for crisp Vision OCR scanning.
+ */
+export function readRawImageDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Failed to read screenshot file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+/**
  * Downscales & JPEG-compresses uploaded screenshots cleanly before storing in localStorage
  * or uploading to Firebase Storage (keeps full legibility for Packet Tracer CLI text while staying compact).
  */

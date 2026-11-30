@@ -303,21 +303,32 @@ export function CompletionCertificate() {
 
         {/* Certificate Body */}
         <div className="space-y-6 p-6 sm:p-8">
-          {/* Recipient + Course Banner */}
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-end">
-            <div>
-              <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+          {/* Recipient + Course Banner (Anti-Fraud Animated Security Nameplate) */}
+          <div className="flex flex-col justify-between gap-5 border-b border-slate-200 pb-6 lg:flex-row lg:items-center">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold tracking-widest text-slate-500 uppercase">
                 Awarded To
               </p>
-              <p className="mt-1 text-3xl font-extrabold tracking-tight text-slate-900">
-                {cert.studentName}
-              </p>
-              <p className="mt-1 text-sm font-medium text-slate-600">
+              <div
+                id="cert-anti-fraud-nameplate"
+                className="cert-security-inset mt-2 px-5 py-3.5"
+              >
+                <div className="cert-security-scanlines" aria-hidden="true" />
+                <p className="cert-security-name relative z-10 text-4xl font-black tracking-tight sm:text-5xl">
+                  {cert.studentName}
+                </p>
+                <p className="relative z-10 mt-1 flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-600/85 uppercase">
+                  <span>BCC ANTI-FRAUD VERIFIED NAMEPLATE</span>
+                  <span>·</span>
+                  <span>{cert.verificationId}</span>
+                </p>
+              </div>
+              <p className="mt-2 text-sm font-medium text-slate-600">
                 {cert.courseName} · {COURSE_META.institution}
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+            <div className="grid shrink-0 grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-1 lg:w-56">
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                 <p className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase">
                   <Calendar className="h-3 w-3 text-sky-600" />
