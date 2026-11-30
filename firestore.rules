@@ -1,0 +1,45 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isInstructor() {
+      return isSignedIn() && (
+        request.auth.token.role == 'instructor' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'instructor'
+      );
+    }
+
+    // Student & Instructor profiles
+    match /users/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isInstructor());
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (request.auth.uid == userId || isInstructor());
+    }
+
+    // Student lab progress, transcripts, hint logs, L4 docs, L5 escalations, session time
+    match /labProgress/{userId} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isInstructor());
+      allow create, update: if isSignedIn() && (request.auth.uid == userId || isInstructor());
+      allow delete: if isInstructor();
+    }
+
+    // Public-verifiable certificate records (read by verification ID, write by owner/instructor)
+    match /certificates/{verificationId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && (
+        request.resource.data.userId == request.auth.uid || isInstructor()
+      );
+      allow delete: if isInstructor();
+    }
+
+    // Instructor-managed Level 0 reference screenshots & course configuration
+    match /courseConfig/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isInstructor();
+    }
+  }
+}

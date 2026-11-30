@@ -1,0 +1,23 @@
+{
+  "name": "cbis15-helpdesk-functions",
+  "version": "1.0.0",
+  "description": "Firebase Cloud Functions (Gemini API proxy) for BCC CBIS 15 IT Help Desk Lab",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "@google/genai": "^1.30.0",
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^6.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.29",
+    "typescript": "^5.8.3"
+  }
+}

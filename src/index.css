@@ -1,0 +1,117 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --surface-canvas: #f4f6f9;
+    --surface-card: #ffffff;
+    --surface-elevated: #f8fafc;
+    --border-subtle: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --ink-primary: #0f172a;
+    --ink-secondary: #475569;
+    --brand-primary: #0284c7;
+    --brand-primary-hover: #0369a1;
+    --brand-amber: #d97706;
+  }
+
+  .dark {
+    --surface-canvas: #0b1117;
+    --surface-card: #121a24;
+    --surface-elevated: #17212e;
+    --border-subtle: #233041;
+    --border-strong: #324359;
+    --ink-primary: #f1f5f9;
+    --ink-secondary: #94a3b8;
+    --brand-primary: #38bdf8;
+    --brand-primary-hover: #0ea5e9;
+    --brand-amber: #f59e0b;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--ink-primary);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Enterprise subtle panel elevation */
+.noc-panel {
+  background-color: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+
+.dark .noc-panel {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Crisp custom scrollbars for 3-panel Help Desk workspace */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.55);
+}
+
+/* Smooth micro-animations */
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideUp 0.22s ease-out both;
+}
+
+/* Official Certificate Print / Save-as-PDF Styles */
+@media print {
+  @page {
+    size: landscape;
+    margin: 0.45in;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .certificate-print-sheet {
+    box-shadow: none !important;
+    border: 2px solid #0c4a6e !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    break-inside: avoid !important;
+  }
+}

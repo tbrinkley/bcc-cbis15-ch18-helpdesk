@@ -1,0 +1,38 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isInstructor() {
+      return isSignedIn() && (
+        request.auth.token.role == 'instructor' ||
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'instructor'
+      );
+    }
+
+    // 6 downloadable Cisco Packet Tracer .pkt lab files
+    match /pkt-files/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isInstructor();
+    }
+
+    // Instructor Level 0 reference screenshots (Screens 0-6)
+    match /reference-screens/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isInstructor()
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Student verification screenshot submissions (Level 0 & Levels 1-5)
+    match /student-submissions/{userId}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == userId || isInstructor());
+      allow write: if isSignedIn() && request.auth.uid == userId
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
