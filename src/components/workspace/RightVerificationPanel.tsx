@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   Camera,
   CheckCircle2,
-  Upload,
   Loader2,
   AlertTriangle,
   FileText,
@@ -14,6 +13,7 @@ import {
 import type { TicketLevelProgress, TicketLevelSpec } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useLabProgress } from '../../context/LabProgressContext';
+import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
 import { compressImageFile, uploadStudentScreenshot } from '../../services/storageService';
 import {
   gradeLevel4Documentation,
@@ -79,13 +79,9 @@ export function RightVerificationPanel({
 
   if (!user) return null;
 
-  const handleScreenshotUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-
+  const handleScreenshotFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setUploadErr('Please select a PNG or JPG screenshot from Cisco Packet Tracer.');
+      setUploadErr('Please paste or select a PNG or JPG screenshot from Cisco Packet Tracer.');
       return;
     }
 
@@ -260,39 +256,16 @@ export function RightVerificationPanel({
           )}
         </p>
 
-        <label
-          htmlFor={`ticket-screenshot-upload-${spec.levelId}`}
-          className={`mt-3 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-4 text-center transition ${
-            uploading
-              ? 'border-sky-400 bg-sky-50/50 dark:bg-sky-950/20'
-              : 'border-slate-300 hover:border-sky-500 hover:bg-sky-50/40 dark:border-slate-700 dark:hover:border-sky-500 dark:hover:bg-sky-950/20'
-          }`}
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin text-sky-600 dark:text-sky-400" />
-              <p className="mt-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                Gemini Vision inspecting Packet Tracer capture...
-              </p>
-            </>
-          ) : (
-            <>
-              <Upload className="h-5 w-5 text-slate-400" />
-              <p className="mt-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                Upload Packet Tracer PNG / JPG Proof
-              </p>
-              <p className="text-[10px] text-slate-500">Click to select screenshot file</p>
-            </>
-          )}
-          <input
-            id={`ticket-screenshot-upload-${spec.levelId}`}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            disabled={uploading}
-            onChange={handleScreenshotUpload}
+        <div className="mt-3">
+          <ScreenshotDropPasteZone
+            inputId={`ticket-screenshot-upload-${spec.levelId}`}
+            busy={uploading}
+            busyLabel="Gemini Vision inspecting Packet Tracer capture..."
+            defaultFilePrefix={`level-${spec.levelId}-proof`}
+            onImageFile={handleScreenshotFile}
+            onError={(msg) => setUploadErr(msg)}
           />
-        </label>
+        </div>
 
         {uploadErr && (
           <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">

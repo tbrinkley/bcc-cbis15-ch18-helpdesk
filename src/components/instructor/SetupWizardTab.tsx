@@ -1,8 +1,6 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   CheckCircle2,
-  Upload,
-  Loader2,
   Sparkles,
   RotateCcw,
   ZoomIn,
@@ -15,6 +13,7 @@ import { useLabProgress } from '../../context/LabProgressContext';
 import { compressImageFile } from '../../services/storageService';
 import { verifyReferenceScreenshot } from '../../services/aiService';
 import { LightboxModal } from '../common/LightboxModal';
+import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
 import { COURSE_META, TICKET_LEVELS } from '../../data/curriculum';
 
 const WIZARD_INSTRUCTIONS: Record<number, { prompt: string; checklist: string }> = {
@@ -66,13 +65,9 @@ export function SetupWizardTab() {
     referenceScreens.find((s) => s.screenIndex === activeIndex) || referenceScreens[0];
   const guide = WIZARD_INSTRUCTIONS[activeIndex];
 
-  const handleUploadReplacement = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-
+  const handleReferenceImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setVerifyError('Please upload a PNG or JPG Packet Tracer screenshot.');
+      setVerifyError('Please paste or upload a PNG or JPG Packet Tracer screenshot.');
       return;
     }
 
@@ -189,38 +184,17 @@ export function SetupWizardTab() {
             {guide.checklist}
           </div>
 
-          {/* Upload / Replace Control */}
-          <label
-            htmlFor={`wizard-upload-${activeIndex}`}
-            className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 p-5 text-center transition hover:border-sky-500 hover:bg-sky-50/40 dark:border-slate-700 dark:hover:border-sky-500 dark:hover:bg-sky-950/20"
-          >
-            {verifying ? (
-              <>
-                <Loader2 className="h-6 w-6 animate-spin text-sky-600" />
-                <p className="mt-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                  Gemini Vision verifying Screen {activeIndex}...
-                </p>
-              </>
-            ) : (
-              <>
-                <Upload className="h-6 w-6 text-slate-400" />
-                <p className="mt-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                  Upload New Reference Screenshot for Screen {activeIndex}
-                </p>
-                <p className="mt-0.5 text-[11px] text-slate-500">
-                  Gemini Vision verifies match &amp; updates student target image immediately
-                </p>
-              </>
-            )}
-            <input
-              id={`wizard-upload-${activeIndex}`}
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              className="hidden"
-              disabled={verifying}
-              onChange={handleUploadReplacement}
-            />
-          </label>
+          {/* Paste / Upload Replacement Control */}
+          <ScreenshotDropPasteZone
+            inputId={`wizard-upload-${activeIndex}`}
+            busy={verifying}
+            busyLabel={`Gemini Vision verifying Screen ${activeIndex}...`}
+            title={`Paste (Ctrl+V / ⌘V) or Upload Reference Screen ${activeIndex}`}
+            subtitle="Gemini Vision verifies match & updates student target image immediately"
+            defaultFilePrefix={`reference-screen-${activeIndex}`}
+            onImageFile={handleReferenceImageFile}
+            onError={(msg) => setVerifyError(msg)}
+          />
 
           {verifyError && (
             <div className="flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">

@@ -1,14 +1,12 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Map,
   CheckCircle2,
   Lock,
-  Upload,
   ZoomIn,
   ArrowRight,
   Compass,
   Info,
-  Loader2,
   AlertTriangle,
   Sparkles,
   Server,
@@ -18,6 +16,7 @@ import { useAuth } from '../../context/AuthContext';
 import { COURSE_META, LEVEL0_STATIONS } from '../../data/curriculum';
 import { PktDownloadCard } from '../common/PktDownloadCard';
 import { LightboxModal } from '../common/LightboxModal';
+import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
 import { compressImageFile, uploadStudentScreenshot } from '../../services/storageService';
 import { gradeStudentScreenshot } from '../../services/aiService';
 
@@ -55,13 +54,9 @@ export function TopologyBootCamp() {
     return Boolean(record.level0.stations[stationId - 1]?.completed);
   };
 
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    e.target.value = '';
-
+  const handleImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) {
-      setUploadError('Please upload a PNG or JPG screenshot captured from Cisco Packet Tracer.');
+      setUploadError('Please paste or upload a PNG or JPG screenshot captured from Cisco Packet Tracer.');
       return;
     }
 
@@ -375,49 +370,26 @@ export function TopologyBootCamp() {
             <div className="flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                 <Sparkles className="h-4 w-4 text-sky-500" />
-                Student Confirmation Upload
+                Student Confirmation Screenshot
               </h3>
-              <span className="font-mono text-[11px] text-slate-500">PNG / JPG · Vision AI</span>
+              <span className="font-mono text-[11px] text-slate-500">Ctrl+V / ⌘V · Vision AI</span>
             </div>
 
             <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              Upload your Packet Tracer screenshot for <strong>Station {activeSpec.code}</strong>. Gemini Vision will
-              confirm you navigated to the right screen and unlock the next station.
+              Paste or upload your Packet Tracer screenshot for <strong>Station {activeSpec.code}</strong>. Gemini
+              Vision will confirm you navigated to the right screen and unlock the next station.
             </p>
 
-            <label
-              htmlFor={`station-upload-${activeSpec.stationId}`}
-              className={`mt-3.5 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition ${
-                uploading
-                  ? 'border-sky-400 bg-sky-50/50 dark:bg-sky-950/20'
-                  : 'border-slate-300 hover:border-sky-500 hover:bg-sky-50/40 dark:border-slate-700 dark:hover:border-sky-500 dark:hover:bg-sky-950/20'
-              }`}
-            >
-              {uploading ? (
-                <>
-                  <Loader2 className="h-7 w-7 animate-spin text-sky-600 dark:text-sky-400" />
-                  <p className="mt-2 text-xs font-semibold text-sky-700 dark:text-sky-300">
-                    Gemini Vision is verifying Station {activeSpec.code}...
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Upload className="h-6 w-6 text-slate-400" />
-                  <p className="mt-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Click to upload your Packet Tracer screenshot
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">PNG or JPG up to 10 MB</p>
-                </>
-              )}
-              <input
-                id={`station-upload-${activeSpec.stationId}`}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                className="hidden"
-                disabled={uploading}
-                onChange={handleFileSelected}
+            <div className="mt-3.5">
+              <ScreenshotDropPasteZone
+                inputId={`station-upload-${activeSpec.stationId}`}
+                busy={uploading}
+                busyLabel={`Gemini Vision is verifying Station ${activeSpec.code}...`}
+                defaultFilePrefix={`station-0-${activeSpec.stationId}-pasted`}
+                onImageFile={handleImageFile}
+                onError={(msg) => setUploadError(msg)}
               />
-            </label>
+            </div>
 
             {uploadError && (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
