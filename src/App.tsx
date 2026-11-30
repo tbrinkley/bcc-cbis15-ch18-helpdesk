@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { ThemeProvider } from './context/ThemeContext';
+import { SpeechProvider } from './context/SpeechContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LabProgressProvider, useLabProgress } from './context/LabProgressContext';
 import { AuthScreen } from './components/layout/AuthScreen';
@@ -65,11 +66,13 @@ function HelpDeskShell() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <LabProgressProvider>
-          <HelpDeskShell />
-        </LabProgressProvider>
-      </AuthProvider>
+      <SpeechProvider>
+        <AuthProvider>
+          <LabProgressProvider>
+            <HelpDeskShell />
+          </LabProgressProvider>
+        </AuthProvider>
+      </SpeechProvider>
     </ThemeProvider>
   );
 }

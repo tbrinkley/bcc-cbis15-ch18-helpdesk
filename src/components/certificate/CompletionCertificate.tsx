@@ -20,6 +20,7 @@ import {
   formatDateTimeReadable,
   formatDurationHMS,
 } from '../../services/sessionTimer';
+import { ReadAloudButton } from '../common/ReadAloudButton';
 
 /**
  * Ceremonial Golden Barstow Community College Seal (print-safe vector SVG medallion).
@@ -186,6 +187,16 @@ export function CompletionCertificate() {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
         <div className="noc-panel rounded-2xl p-8 text-center">
+          <div className="mb-2 flex justify-end">
+            <ReadAloudButton
+              id="cert-locked-notice"
+              compact
+              label="Certificate lock status"
+              text={`Certificate Locked. Finish all 6 labs first. Level 0 Topology Boot Camp is ${
+                record.level0.completed ? 'Done' : 'In Progress'
+              }, and you have completed ${completedTickets} of 5 troubleshooting tickets.`}
+            />
+          </div>
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400">
             <Lock className="h-7 w-7" />
           </div>
@@ -228,6 +239,28 @@ export function CompletionCertificate() {
       setRefreshing(false);
     }
   };
+
+  const awardSpeech = `Barstow Community College Official Lab Credential. Certificate of Network Troubleshooting Mastery. Awarded to ${
+    cert.studentName
+  } for ${cert.courseName}. Final Verified Score: ${cert.finalScore.toFixed(
+    1
+  )} out of 100 points. Completed on ${formatDateOnly(
+    cert.completedAt
+  )}. Total active time across sessions: ${formatDurationHMS(
+    cert.totalElapsedSeconds
+  )}. Verification ID: ${cert.verificationId}.`;
+
+  const masterySpeech = `Verified Mastery of the CompTIA Network Plus 7-Step Troubleshooting Methodology. ${COMPTIA_SEVEN_STEPS.map(
+    (s) => `Step ${s.step}: ${s.shortTitle}, ${s.masteredIn}.`
+  ).join(' ')} Score breakdown: Level 0 Boot Camp ${cert.level0Score.toFixed(1)} of 10. ${TICKET_LEVELS.map(
+    (t) => `Level ${t.levelId} Ticket ${(cert.levelScores[t.levelId] ?? 0).toFixed(1)} of 18.`
+  ).join(' ')} Grand total: ${cert.finalScore.toFixed(1)} out of 100.`;
+
+  const feedbackSpeech = `Personalized Qualitative Performance Review. ${cert.qualitativeFeedback.headline}. ${
+    cert.qualitativeFeedback.strengthsSummary
+  } Concrete Next-Level Growth Tips: ${cert.qualitativeFeedback.growthTips
+    .map((tip, i) => `Tip ${i + 1}: ${tip}`)
+    .join(' ')}`;
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6">
@@ -274,10 +307,10 @@ export function CompletionCertificate() {
       {/* Printable Official Academic Certificate Sheet */}
       <article className="certificate-print-sheet overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-white text-slate-900 shadow-xl">
         {/* Top Institutional Masthead */}
-        <div className="border-b-4 border-amber-400 bg-slate-900 px-8 py-6 text-white">
+        <div className="border-b-4 border-amber-400 bg-slate-900 px-6 py-6 text-white sm:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/15 text-amber-400">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/15 text-amber-400">
                 <Award className="h-7 w-7" />
               </div>
               <div>
@@ -289,14 +322,22 @@ export function CompletionCertificate() {
                 </h1>
               </div>
             </div>
-            <div className="text-left sm:text-right">
-              <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                Final Verified Score
-              </p>
-              <p className="font-mono text-3xl font-extrabold text-amber-400">
-                {cert.finalScore.toFixed(1)}
-                <span className="text-base font-medium text-slate-300"> / 100</span>
-              </p>
+            <div className="flex items-center justify-between gap-3 sm:justify-end">
+              <div className="text-left sm:text-right">
+                <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+                  Final Verified Score
+                </p>
+                <p className="font-mono text-3xl font-extrabold text-amber-400">
+                  {cert.finalScore.toFixed(1)}
+                  <span className="text-base font-medium text-slate-300"> / 100</span>
+                </p>
+              </div>
+              <ReadAloudButton
+                id="cert-award-summary"
+                tone="light-on-dark"
+                label="Certificate Award and Score Summary"
+                text={awardSpeech}
+              />
             </div>
           </div>
         </div>
@@ -314,10 +355,10 @@ export function CompletionCertificate() {
                 className="cert-security-inset mt-2 px-5 py-3.5"
               >
                 <div className="cert-security-scanlines" aria-hidden="true" />
-                <p className="cert-security-name relative z-10 text-4xl font-black tracking-tight sm:text-5xl">
+                <p className="cert-security-name relative z-10 text-3xl font-black tracking-tight sm:text-5xl">
                   {cert.studentName}
                 </p>
-                <p className="relative z-10 mt-1 flex items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-600/85 uppercase">
+                <p className="relative z-10 mt-1 flex flex-wrap items-center gap-2 font-mono text-[10px] font-semibold tracking-wider text-slate-600/85 uppercase">
                   <span>BCC ANTI-FRAUD VERIFIED NAMEPLATE</span>
                   <span>·</span>
                   <span>{cert.verificationId}</span>
@@ -328,7 +369,7 @@ export function CompletionCertificate() {
               </p>
             </div>
 
-            <div className="grid shrink-0 grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:grid-cols-1 lg:w-56">
+            <div className="grid shrink-0 grid-cols-2 gap-3 text-xs sm:grid-cols-3 lg:w-56 lg:grid-cols-1">
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
                 <p className="flex items-center gap-1 text-[10px] font-semibold text-slate-500 uppercase">
                   <Calendar className="h-3 w-3 text-sky-600" />
@@ -380,9 +421,18 @@ export function CompletionCertificate() {
 
           {/* Visual Checklist of all 7 CompTIA Network+ Troubleshooting Steps */}
           <div>
-            <h2 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-              Verified Mastery — CompTIA Network+ 7-Step Troubleshooting Methodology (Lammle Ch. 18)
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Verified Mastery — CompTIA Network+ 7-Step Troubleshooting Methodology (Lammle Ch. 18)
+              </h2>
+              <ReadAloudButton
+                id="cert-mastery-checklist"
+                compact
+                tone="on-paper"
+                label="Verified 7-Step Methodology Mastery and Score Breakdown"
+                text={masterySpeech}
+              />
+            </div>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {COMPTIA_SEVEN_STEPS.map((step) => (
                 <div
@@ -431,9 +481,18 @@ export function CompletionCertificate() {
                   Personalized Qualitative Performance Review (Diagnostic Evaluation)
                 </h2>
               </div>
-              <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">
-                {cert.qualitativeFeedback.headline}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">
+                  {cert.qualitativeFeedback.headline}
+                </span>
+                <ReadAloudButton
+                  id="cert-qualitative-review"
+                  compact
+                  tone="on-paper"
+                  label="Personalized Qualitative Performance Review"
+                  text={feedbackSpeech}
+                />
+              </div>
             </div>
 
             <p className="mt-2.5 text-sm leading-relaxed text-slate-800">
@@ -456,40 +515,51 @@ export function CompletionCertificate() {
           </div>
 
           {/* Official Faculty Signatures & Golden BCC Seal */}
-          <div className="grid grid-cols-1 items-center gap-6 border-t border-slate-200 pt-6 sm:grid-cols-3">
-            {/* Left Instructor — Wesley Frogge */}
-            <div className="flex flex-col items-center text-center">
-              <p
-                className="text-2xl italic tracking-wide text-slate-800"
-                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
-              >
-                Wesley Frogge
-              </p>
-              <div className="mt-2 h-px w-52 bg-slate-400" />
-              <p className="mt-2 text-sm font-extrabold text-slate-900">Wesley Frogge</p>
-              <p className="text-xs font-medium text-slate-500">
-                Instructor · CBIS 15 Information Networking
-              </p>
-              <p className="text-[11px] text-slate-400">Barstow Community College</p>
+          <div className="border-t border-slate-200 pt-6">
+            <div className="mb-2 flex justify-end">
+              <ReadAloudButton
+                id="cert-faculty-endorsement"
+                compact
+                tone="on-paper"
+                label="Official Faculty Signatures and Golden BCC Seal"
+                text="Officially endorsed by Barstow Community College CBIS 15 Information Networking instructors Wesley Frogge and Timothy Brinkley, authenticated with the Golden Barstow Community College Seal."
+              />
             </div>
+            <div className="grid grid-cols-1 items-center gap-6 sm:grid-cols-3">
+              {/* Left Instructor — Wesley Frogge */}
+              <div className="flex flex-col items-center text-center">
+                <p
+                  className="text-2xl italic tracking-wide text-slate-800"
+                  style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+                >
+                  Wesley Frogge
+                </p>
+                <div className="mt-2 h-px w-52 bg-slate-400" />
+                <p className="mt-2 text-sm font-extrabold text-slate-900">Wesley Frogge</p>
+                <p className="text-xs font-medium text-slate-500">
+                  Instructor · CBIS 15 Information Networking
+                </p>
+                <p className="text-[11px] text-slate-400">Barstow Community College</p>
+              </div>
 
-            {/* Center Golden BCC Seal */}
-            <GoldenBccSeal />
+              {/* Center Golden BCC Seal */}
+              <GoldenBccSeal />
 
-            {/* Right Instructor — Timothy Brinkley */}
-            <div className="flex flex-col items-center text-center">
-              <p
-                className="text-2xl italic tracking-wide text-slate-800"
-                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
-              >
-                Timothy Brinkley
-              </p>
-              <div className="mt-2 h-px w-52 bg-slate-400" />
-              <p className="mt-2 text-sm font-extrabold text-slate-900">Timothy Brinkley</p>
-              <p className="text-xs font-medium text-slate-500">
-                Instructor · CBIS 15 Information Networking
-              </p>
-              <p className="text-[11px] text-slate-400">Barstow Community College</p>
+              {/* Right Instructor — Timothy Brinkley */}
+              <div className="flex flex-col items-center text-center">
+                <p
+                  className="text-2xl italic tracking-wide text-slate-800"
+                  style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+                >
+                  Timothy Brinkley
+                </p>
+                <div className="mt-2 h-px w-52 bg-slate-400" />
+                <p className="mt-2 text-sm font-extrabold text-slate-900">Timothy Brinkley</p>
+                <p className="text-xs font-medium text-slate-500">
+                  Instructor · CBIS 15 Information Networking
+                </p>
+                <p className="text-[11px] text-slate-400">Barstow Community College</p>
+              </div>
             </div>
           </div>
 

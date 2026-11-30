@@ -14,6 +14,7 @@ import {
 import type { TicketLevelProgress, TicketLevelSpec } from '../../types';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { sendSocraticMentorMessage } from '../../services/aiService';
+import { ReadAloudButton } from '../common/ReadAloudButton';
 
 interface SocraticMentorPanelProps {
   spec: TicketLevelSpec;
@@ -79,6 +80,10 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
 
   const totalHintDeductions = progress.unlockedHints.reduce((s, h) => s + h.pointDeduction, 0);
 
+  const latestMentorMessage =
+    [...progress.mentorChat].reverse().find((m) => m.sender !== 'student')?.text ||
+    'Ask the Socratic Mentor any conceptual networking question with zero point penalty.';
+
   const handleUnlockTier = async (tier: 1 | 2 | 3 | 4) => {
     const costs: Record<1 | 2 | 3 | 4, number> = { 1: 0, 2: 0.5, 3: 1.0, 4: 1.5 };
     const hintTextMap: Record<1 | 2 | 3 | 4, string> = {
@@ -140,7 +145,7 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
   return (
     <div className="flex h-full flex-col gap-3">
       {/* Anti-Spoiler Header Notice */}
-      <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-300/80 bg-amber-50/75 p-3 text-xs dark:border-amber-800/60 dark:bg-amber-950/25">
+      <div className="flex items-start justify-between gap-2.5 rounded-xl border border-amber-300/80 bg-amber-50/75 p-3 text-xs dark:border-amber-800/60 dark:bg-amber-950/25">
         <div className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
@@ -153,9 +158,17 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
             </p>
           </div>
         </div>
-        <span className="shrink-0 rounded-md bg-white/80 px-2 py-1 font-mono text-[11px] font-bold text-amber-800 dark:bg-slate-900/80 dark:text-amber-300">
-          -{totalHintDeductions.toFixed(1)} pt
-        </span>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="rounded-md bg-white/80 px-2 py-1 font-mono text-[11px] font-bold text-amber-800 dark:bg-slate-900/80 dark:text-amber-300">
+            -{totalHintDeductions.toFixed(1)} pt
+          </span>
+          <ReadAloudButton
+            id={`mentor-guardrail-${spec.levelId}`}
+            compact
+            label="Anti-spoiler Socratic Mentor rules"
+            text={`Anti-Spoiler Socratic Guardrail Enforced. Unlock hint tiers sequentially when stuck. The AI Mentor will never output exact fix commands, only conceptual guidance and Socratic Packet Tracer questions. Current hint deductions for Level ${spec.levelId}: minus ${totalHintDeductions.toFixed(1)} points.`}
+          />
+        </div>
       </div>
 
       {/* 4 Locked Progressive Hint Tiers */}
@@ -173,9 +186,21 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 Tier 1 — CompTIA Methodology &amp; Approach Check
               </span>
             </div>
-            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-              FREE · 0 pt
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                FREE · 0 pt
+              </span>
+              <ReadAloudButton
+                id={`mentor-t1-${spec.levelId}`}
+                compact
+                label="Tier 1 Hint"
+                text={
+                  hasTier(1)
+                    ? `Tier 1 Hint unlocked. ${spec.hints.tier1}`
+                    : 'Tier 1, CompTIA Methodology and Approach Check. Free, zero point cost. Click Unlock Tier 1 to reveal.'
+                }
+              />
+            </div>
           </div>
           {hasTier(1) ? (
             <p className="mt-2 text-xs leading-relaxed text-slate-700 dark:text-slate-300">
@@ -186,7 +211,7 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
               type="button"
               id="unlock-tier-1-btn"
               onClick={() => handleUnlockTier(1)}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
+              className="mt-2 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-700"
             >
               <Sparkles className="h-3.5 w-3.5" />
               Unlock Tier 1 (Free)
@@ -207,9 +232,21 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 Tier 2 — OSI Layer &amp; Scope Narrowing
               </span>
             </div>
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-              -0.5 pt
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                -0.5 pt
+              </span>
+              <ReadAloudButton
+                id={`mentor-t2-${spec.levelId}`}
+                compact
+                label="Tier 2 Hint"
+                text={
+                  hasTier(2)
+                    ? `Tier 2 Hint unlocked. ${spec.hints.tier2}`
+                    : `Tier 2, OSI Layer and Scope Narrowing, costs 0.5 points. Requires Tier 1 plus at least 2 chat turns with ${spec.callerName}. You have completed ${Math.min(studentHelpDeskTurns, 2)} of 2 turns.`
+                }
+              />
+            </div>
           </div>
 
           {hasTier(2) ? (
@@ -229,7 +266,7 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 id="unlock-tier-2-btn"
                 disabled={!canUnlockTier2}
                 onClick={() => handleUnlockTier(2)}
-                className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-[38px] rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Unlock Tier 2 (-0.5 pt)
               </button>
@@ -250,9 +287,23 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 Tier 3 — Diagnostic Command / Tool Category
               </span>
             </div>
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-              -1.0 pt
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                -1.0 pt
+              </span>
+              <ReadAloudButton
+                id={`mentor-t3-${spec.levelId}`}
+                compact
+                label="Tier 3 Hint"
+                text={
+                  hasTier(3)
+                    ? `Tier 3 Hint unlocked. ${spec.hints.tier3}`
+                    : !hasTier(2)
+                      ? 'Tier 3, Diagnostic Command or Tool Category, costs 1 point. Locked until you unlock Tier 2, wait 60 seconds, and describe what you tested.'
+                      : `Tier 3 costs 1 point. ${tier3RemainingSec > 0 ? `Cooldown active with ${tier3RemainingSec} seconds remaining.` : 'Cooldown finished.'} Type what you already checked in Packet Tracer to unlock.`
+                }
+              />
+            </div>
           </div>
 
           {hasTier(3) ? (
@@ -276,14 +327,14 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 value={tier3Reflection}
                 onChange={(e) => setTier3Reflection(e.target.value)}
                 placeholder="Required: Type what you already checked or tested in Packet Tracer (min 15 chars)..."
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
               <button
                 type="button"
                 id="unlock-tier-3-btn"
                 disabled={!canUnlockTier3}
                 onClick={() => handleUnlockTier(3)}
-                className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-[38px] rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Unlock Tier 3 (-1.0 pt)
               </button>
@@ -304,9 +355,23 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 Tier 4 — Specific Device &amp; Parameter Focus
               </span>
             </div>
-            <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-800 dark:bg-red-950/60 dark:text-red-300">
-              -1.5 pts
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span className="rounded bg-red-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-red-800 dark:bg-red-950/60 dark:text-red-300">
+                -1.5 pts
+              </span>
+              <ReadAloudButton
+                id={`mentor-t4-${spec.levelId}`}
+                compact
+                label="Tier 4 Hint"
+                text={
+                  hasTier(4)
+                    ? `Tier 4 Hint unlocked. ${spec.hints.tier4}`
+                    : !hasTier(3)
+                      ? 'Tier 4, Specific Device and Parameter Focus, costs 1.5 points. Locked until you unlock Tier 3, wait 90 seconds, and paste your show or ipconfig output.'
+                      : `Tier 4 costs 1.5 points. ${tier4RemainingSec > 0 ? `Cooldown active with ${tier4RemainingSec} seconds remaining.` : 'Cooldown finished.'} Paste your Packet Tracer show or ipconfig output to unlock.`
+                }
+              />
+            </div>
           </div>
 
           {hasTier(4) ? (
@@ -339,7 +404,7 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                 id="unlock-tier-4-btn"
                 disabled={!canUnlockTier4}
                 onClick={() => handleUnlockTier(4)}
-                className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
+                className="min-h-[38px] rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Unlock Tier 4 (-1.5 pts)
               </button>
@@ -350,14 +415,22 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
 
       {/* Interactive Socratic Mentor Chat */}
       <div className="flex min-h-[220px] flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950/60">
-        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 dark:border-slate-800 dark:bg-slate-900/70">
           <span className="flex items-center gap-1.5 text-xs font-bold text-slate-800 dark:text-slate-200">
             <Terminal className="h-3.5 w-3.5 text-amber-500" />
             Interactive Socratic Mentor Chat
           </span>
-          <span className="text-[10px] font-medium text-slate-500">
-            No point penalty for conceptual questions
-          </span>
+          <div className="flex items-center gap-1.5">
+            <span className="hidden text-[10px] font-medium text-slate-500 sm:inline">
+              No point penalty
+            </span>
+            <ReadAloudButton
+              id={`mentor-chat-latest-${spec.levelId}`}
+              compact
+              label="Latest Socratic Mentor message"
+              text={`Interactive Socratic Mentor Chat. Latest reply: ${latestMentorMessage}`}
+            />
+          </div>
         </div>
 
         <div ref={chatContainerRef} className="max-h-64 flex-1 space-y-2.5 overflow-y-auto p-3">
@@ -367,7 +440,7 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
               className={`flex flex-col ${m.sender === 'student' ? 'items-end' : 'items-start'}`}
             >
               <div
-                className={`max-w-[90%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
+                className={`max-w-[92%] rounded-xl px-3 py-2 text-xs leading-relaxed ${
                   m.sender === 'student'
                     ? 'bg-sky-600 text-white'
                     : m.meta?.spoilerGuardTriggered
@@ -375,19 +448,32 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
                       : 'border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200'
                 }`}
               >
-                {m.meta?.tier && (
-                  <div className="mb-1 inline-flex items-center gap-1 rounded bg-sky-600/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                    <CheckCircle2 className="h-3 w-3" />
-                    Tier {m.meta.tier} Unlocked
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    {m.meta?.tier && (
+                      <div className="mb-1 inline-flex items-center gap-1 rounded bg-sky-600/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                        <CheckCircle2 className="h-3 w-3" />
+                        Tier {m.meta.tier} Unlocked
+                      </div>
+                    )}
+                    {m.meta?.spoilerGuardTriggered && (
+                      <div className="mb-1 inline-flex items-center gap-1 rounded bg-amber-600/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
+                        <AlertTriangle className="h-3 w-3" />
+                        Anti-Spoiler Guardrail Active
+                      </div>
+                    )}
+                    <p>{m.sender === 'student' ? m.text : renderInlineCode(m.text)}</p>
                   </div>
-                )}
-                {m.meta?.spoilerGuardTriggered && (
-                  <div className="mb-1 inline-flex items-center gap-1 rounded bg-amber-600/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-800 dark:text-amber-300">
-                    <AlertTriangle className="h-3 w-3" />
-                    Anti-Spoiler Guardrail Active
-                  </div>
-                )}
-                <p>{m.sender === 'student' ? m.text : renderInlineCode(m.text)}</p>
+                  {m.sender !== 'student' && (
+                    <ReadAloudButton
+                      id={`mentor-msg-${m.id}`}
+                      compact
+                      label="Mentor reply"
+                      text={m.text}
+                      className="h-6 min-w-[26px] px-1"
+                    />
+                  )}
+                </div>
               </div>
             </div>
           ))}
@@ -402,12 +488,12 @@ export function SocraticMentorPanel({ spec, progress }: SocraticMentorPanelProps
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             placeholder='Ask conceptually (e.g., "Why does ping 192.168.1.2 work when the domain name fails?")'
-            className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="min-h-[40px] flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
           <button
             type="submit"
             disabled={!question.trim() || sending}
-            className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
+            className="inline-flex min-h-[40px] items-center gap-1 rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
           >
             {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
             Ask

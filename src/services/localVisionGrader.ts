@@ -148,6 +148,7 @@ function normalizeOcrText(raw: string): string {
     .toLowerCase()
     .replace(/(\d)[,;:](\d)/g, '$1.$2') // fix 192,168,1,2 -> 192.168.1.2
     .replace(/\b192\.168\.(\d+)[.,\s](\d+)\b/g, '192.168.$1.$2')
+    .replace(/intranet[\s.,_-]+bcc[\s.,_-]+[l1i|!]oca[l1i|!]/g, 'intranet.bcc.local')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -174,20 +175,57 @@ function isNetworkTopologyMap(norm: string): boolean {
 }
 
 function hasSuccessfulPingTo(norm: string, ipRegex: RegExp): boolean {
-  const hasTargetIp = ipRegex.test(norm);
+  const globalTarget = new RegExp(ipRegex.source, 'gi');
+  const targetMatches = Array.from(norm.matchAll(globalTarget));
+  if (targetMatches.length === 0) return false;
+
   const hasReply = /\breply\s+from\b/.test(norm) || /\bbytes\s*=?\s*32\b/.test(norm);
   const hasZeroLoss =
     /\b0%\s*loss\b/.test(norm) ||
     /\blost\s*=?\s*0\b/.test(norm) ||
     /\breceived\s*=?\s*4\b/.test(norm);
-  const hasFailure =
-    /\b100%\s*loss\b/.test(norm) ||
-    /\brequest\s+timed\s+out\b/.test(norm) ||
-    /\bdestination\s+host\s+unreachable\b/.test(norm) ||
-    /\bcould\s+not\s+find\s+host\b/.test(norm) ||
-    /\blost\s*=?\s*[34]\b/.test(norm);
 
-  return hasTargetIp && (hasReply || hasZeroLoss) && !hasFailure;
+  if (!hasReply && !hasZeroLoss) return false;
+
+  // Check specifically near the LAST occurrence of the target IP / hostname
+  // so an earlier pre-fix timeout in the same Command Prompt does not block a later passing ping,
+  // while an earlier ping to a DIFFERENT IP (e.g. 192.168.1.2) cannot falsely satisfy 192.168.10.5.
+  const firstMatchIdx = targetMatches[0].index ?? 0;
+  const lastMatchIdx = targetMatches[targetMatches.length - 1].index ?? 0;
+  const tailFromFirst = norm.slice(firstMatchIdx);
+  const tailFromLast = norm.slice(Math.max(0, lastMatchIdx - 40));
+
+  const failureRegex =
+    /\b100%\s*loss\b|\brequest\s+timed\s+out\b|\bdestination\s+host\s+unreachable\b|\bcould\s+not\s+find\s+host\b|\blost\s*=?\s*[34]\b/g;
+
+  // Check if a direct "reply from <target>" or "statistics for <target> ... 0% loss" exists
+  const directReplyToTarget = new RegExp(
+    `(?:reply\\s+from\\s+${ipRegex.source}|pinging\\s+${ipRegex.source}[\\s\\S]{0,220}?(?:reply\\s+from|bytes\\s*=?\\s*32)[\\s\\S]{0,260}?(?:0%\\s*loss|lost\\s*=?\\s*0|received\\s*=?\\s*4))`,
+    'i'
+  );
+  if (directReplyToTarget.test(tailFromFirst)) {
+    // Make sure the LAST block mentioning the target didn't fail after succeeding
+    const hasTailFailure = failureRegex.test(tailFromLast);
+    const hasTailZeroLoss =
+      /\b0%\s*loss\b/.test(tailFromLast) ||
+      /\blost\s*=?\s*0\b/.test(tailFromLast) ||
+      /\breceived\s*=?\s*4\b/.test(tailFromLast);
+    if (!hasTailFailure || hasTailZeroLoss) {
+      return true;
+    }
+  }
+
+  // Fallback for noisy OCR where IP appears once near ping header and replies appear below
+  failureRegex.lastIndex = 0;
+  const hasAnyFailureInTail = failureRegex.test(tailFromLast);
+  const tailHasReplyOrZero =
+    /\breply\s+from\b/.test(tailFromLast) ||
+    /\bbytes\s*=?\s*32\b/.test(tailFromLast) ||
+    /\b0%\s*loss\b/.test(tailFromLast) ||
+    /\blost\s*=?\s*0\b/.test(tailFromLast) ||
+    /\breceived\s*=?\s*4\b/.test(tailFromLast);
+
+  return tailHasReplyOrZero && !hasAnyFailureInTail;
 }
 
 function countMatches(norm: string, patterns: RegExp[]): number {

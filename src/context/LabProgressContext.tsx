@@ -32,14 +32,19 @@ export type ActiveView =
   | 'level5'
   | 'certificate';
 
+export type DeviceMode = 'desktop' | 'mobile';
+
 const VALID_VIEWS: ActiveView[] = ['level0', 'level1', 'level2', 'level3', 'level4', 'level5', 'certificate'];
 const ACTIVE_VIEW_PREFIX = 'bcc_cbis15_active_view_';
+const DEVICE_MODE_KEY = 'bcc_cbis15_device_mode_v1';
 
 interface LabProgressContextValue {
   record: StudentLabRecord | null;
   referenceScreens: ReferenceScreenConfig[];
   activeView: ActiveView;
   setActiveView: (view: ActiveView) => void;
+  deviceMode: DeviceMode;
+  setDeviceMode: (mode: DeviceMode) => void;
   liveElapsedSeconds: number;
   geminiLive: boolean;
   geminiModel: string;
@@ -149,6 +154,22 @@ function recalculateScores(draft: StudentLabRecord): StudentLabRecord {
     next.completedAt = new Date().toISOString();
   }
 
+  // Keep already-minted certificate score & breakdown synchronized if the student finishes extra interview questions
+  if (next.certificate) {
+    next.certificate = {
+      ...next.certificate,
+      finalScore: next.totalScore,
+      level0Score: next.level0.score,
+      levelScores: {
+        1: next.levels[1].totalLevelScore,
+        2: next.levels[2].totalLevelScore,
+        3: next.levels[3].totalLevelScore,
+        4: next.levels[4].totalLevelScore,
+        5: next.levels[5].totalLevelScore,
+      },
+    };
+  }
+
   return next;
 }
 
@@ -159,6 +180,20 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
     DEFAULT_REFERENCE_SCREENS
   );
   const [activeView, setActiveViewState] = useState<ActiveView>('level0');
+  const [deviceMode, setDeviceModeState] = useState<DeviceMode>(() => {
+    const saved = localStorage.getItem(DEVICE_MODE_KEY);
+    if (saved === 'desktop' || saved === 'mobile') return saved;
+    if (typeof window !== 'undefined' && window.innerWidth < 768) return 'mobile';
+    return 'desktop';
+  });
+  const setDeviceMode = useCallback((mode: DeviceMode) => {
+    setDeviceModeState(mode);
+    try {
+      localStorage.setItem(DEVICE_MODE_KEY, mode);
+    } catch {
+      // ignore
+    }
+  }, []);
   const [sessionDeltaSeconds, setSessionDeltaSeconds] = useState(0);
   const [geminiLive, setGeminiLive] = useState(false);
   const [geminiModel, setGeminiModel] = useState('offline-simulator');
@@ -596,6 +631,8 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
         referenceScreens,
         activeView,
         setActiveView,
+        deviceMode,
+        setDeviceMode,
         liveElapsedSeconds,
         geminiLive,
         geminiModel,

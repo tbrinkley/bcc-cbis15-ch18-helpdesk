@@ -2,6 +2,7 @@ import { X, Award, CheckCircle2, Clock } from 'lucide-react';
 import type { StudentLabRecord } from '../../types';
 import { getRankForScore, TICKET_LEVELS } from '../../data/curriculum';
 import { formatDurationHMS } from '../../services/sessionTimer';
+import { ReadAloudButton } from './ReadAloudButton';
 
 interface ScoreBreakdownModalProps {
   open: boolean;
@@ -19,6 +20,15 @@ export function ScoreBreakdownModal({
   if (!open) return null;
 
   const rank = getRankForScore(record.totalScore);
+
+  const ledgerSpeech = `CBIS 15 100-Point Lab Rubric for ${record.fullName}. Total score: ${record.totalScore.toFixed(
+    1
+  )} out of 100 points. Current rank: ${rank.title}, ${record.xp} XP. Level 0 Topology Boot Camp: ${record.level0.score.toFixed(
+    1
+  )} out of 10 points. ${TICKET_LEVELS.map(
+    (s) =>
+      `Level ${s.levelId}, ${s.title}: ${record.levels[s.levelId].totalLevelScore.toFixed(1)} out of 18 points.`
+  ).join(' ')} Badges earned: ${record.earnedBadges.length} of 6.`;
 
   return (
     <div
@@ -38,17 +48,25 @@ export function ScoreBreakdownModal({
               CBIS 15 · 100-Point Lab Rubric
             </p>
             <h2 className="mt-0.5 text-lg font-bold text-slate-900 dark:text-white">
-              Performance & Badge Ledger
+              Performance &amp; Badge Ledger
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-            aria-label="Close score breakdown"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <ReadAloudButton
+              id="score-breakdown-ledger"
+              compact
+              label="100-Point Performance and Badge Ledger"
+              text={ledgerSpeech}
+            />
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              aria-label="Close score breakdown"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
         </div>
 
         <div className="mt-4 grid grid-cols-3 gap-3">

@@ -9,45 +9,48 @@ import {
   ShieldAlert,
   ZoomIn,
   XCircle,
+  Smartphone,
 } from 'lucide-react';
 import type { TicketLevelProgress, TicketLevelSpec } from '../../types';
 import { useAuth } from '../../context/AuthContext';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { ScreenshotDropPasteZone } from '../common/ScreenshotDropPasteZone';
-import {
-  compressImageFile,
-  readRawImageDataUrl,
-  uploadStudentScreenshot,
-} from '../../services/storageService';
+import { ReadAloudButton } from '../common/ReadAloudButton';
 import {
   gradeLevel4Documentation,
   gradeLevel5Escalation,
-  gradeStudentScreenshot,
 } from '../../services/aiService';
 
 interface RightVerificationPanelProps {
   spec: TicketLevelSpec;
   progress: TicketLevelProgress;
+  uploading: boolean;
+  scanStatus: string;
+  uploadErr: string | null;
+  onSubmitScreenshotFile: (file: File) => void | Promise<void>;
+  onUploadError: (msg: string | null) => void;
   onInspectImage: (url: string, title: string) => void;
+  onJumpToPocketLab?: () => void;
 }
 
 export function RightVerificationPanel({
   spec,
   progress,
+  uploading,
+  scanStatus,
+  uploadErr,
+  onSubmitScreenshotFile,
+  onUploadError,
   onInspectImage,
+  onJumpToPocketLab,
 }: RightVerificationPanelProps) {
   const { user } = useAuth();
   const {
-    record,
-    recordTicketScreenshot,
+    deviceMode,
     saveLevel4DocResult,
     saveLevel5EscalationResult,
     recordLevel5TrapClick,
   } = useLabProgress();
-
-  const [uploading, setUploading] = useState(false);
-  const [scanStatus, setScanStatus] = useState('Scanning Packet Tracer screenshot...');
-  const [uploadErr, setUploadErr] = useState<string | null>(null);
 
   const draftKey = user ? `bcc_cbis15_form_drafts_${user.uid}` : null;
 
@@ -92,7 +95,6 @@ export function RightVerificationPanel({
   const [trapModalMessage, setTrapModalMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setUploadErr(null);
     setTrapModalMessage(null);
     const drafts = readDrafts();
     if (spec.levelId === 4) {
@@ -143,69 +145,6 @@ export function RightVerificationPanel({
   ]);
 
   if (!user) return null;
-
-  const handleScreenshotFile = async (file: File) => {
-    if (!file.type.startsWith('image/')) {
-      setUploadErr('Please paste or select a PNG or JPG screenshot from Cisco Packet Tracer.');
-      return;
-    }
-
-    setUploadErr(null);
-    setUploading(true);
-    setScanStatus('Preparing screenshot for Vision OCR scan...');
-    try {
-      // Collect perceptual hashes from all Level 0 stations and all OTHER ticket levels
-      const existingFingerprints: Array<{ label: string; hash: string }> = [];
-      if (record) {
-        for (let st = 1; st <= 6; st++) {
-          const fp = record.level0.stations[st]?.submission?.imageFingerprint;
-          if (fp) existingFingerprints.push({ label: `Station 0.${st}`, hash: fp });
-        }
-        ([1, 2, 3, 4, 5] as const).forEach((lvl) => {
-          if (lvl === spec.levelId) return;
-          const fp = record.levels[lvl]?.screenshotSubmission?.imageFingerprint;
-          if (fp) existingFingerprints.push({ label: `Level ${lvl}`, hash: fp });
-        });
-      }
-
-      const [rawDataUrl, compressed] = await Promise.all([
-        readRawImageDataUrl(file),
-        compressImageFile(file),
-      ]);
-      const grade = await gradeStudentScreenshot({
-        mode: 'ticket',
-        levelId: spec.levelId,
-        imageDataUrl: rawDataUrl,
-        fileName: file.name,
-        existingFingerprints,
-        onProgress: (msg) => setScanStatus(msg),
-      });
-
-      const stored = await uploadStudentScreenshot(
-        user.uid,
-        `level-${spec.levelId}-proof`,
-        compressed,
-        file
-      );
-
-      await recordTicketScreenshot(spec.levelId, {
-        imageDataUrl: stored.url,
-        storagePath: stored.storagePath,
-        fileName: file.name,
-        uploadedAt: new Date().toISOString(),
-        passed: grade.passed,
-        score: grade.passed ? 10 : grade.score,
-        feedback: grade.feedback,
-        detectedEvidence: grade.detectedEvidence,
-        imageFingerprint: grade.passed ? grade.imageFingerprint : undefined,
-        aiSource: grade.aiSource,
-      });
-    } catch (err) {
-      setUploadErr(err instanceof Error ? err.message : 'Screenshot verification failed.');
-    } finally {
-      setUploading(false);
-    }
-  };
 
   const handleSubmitLevel4Doc = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,13 +215,29 @@ export function RightVerificationPanel({
     <aside className="flex flex-col gap-4">
       {/* Live Ticket Scoring Mini-Ledger */}
       <div className="noc-panel rounded-xl p-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <h2 className="text-xs font-bold tracking-wider text-slate-600 uppercase dark:text-slate-300">
             Ticket Score (18 pts)
           </h2>
-          <span className="font-mono text-sm font-extrabold text-sky-700 dark:text-sky-400">
-            {progress.totalLevelScore.toFixed(1)} / 18
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-sm font-extrabold text-sky-700 dark:text-sky-400">
+              {progress.totalLevelScore.toFixed(1)} / 18
+            </span>
+            <ReadAloudButton
+              id={`ticket-score-${spec.levelId}`}
+              compact
+              label={`Level ${spec.levelId} Ticket Score`}
+              text={`Level ${spec.levelId} Ticket Score: ${progress.totalLevelScore.toFixed(
+                1
+              )} out of 18 points. Vision Proof: ${progress.screenshotScore} of 10. User Interview: ${progress.interviewScore.toFixed(
+                1
+              )} of 4. Mastery: ${progress.masteryScore.toFixed(1)} of 4.${
+                totalDeductions > 0
+                  ? ` Active Mentor Hint Deductions: minus ${totalDeductions.toFixed(1)} points.`
+                  : ''
+              }`}
+            />
+          </div>
         </div>
         <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-lg bg-slate-50 p-2 dark:bg-slate-900/60">
@@ -318,12 +273,22 @@ export function RightVerificationPanel({
             <Camera className="h-3.5 w-3.5 text-sky-500" />
             {spec.requiresEscalation ? 'Escalation Evidence Proof' : 'Fix Verification Screenshot'}
           </h2>
-          {progress.screenshotSubmission?.passed && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-              <CheckCircle2 className="h-3 w-3" />
-              +10 pts
-            </span>
-          )}
+          <div className="flex items-center gap-1.5">
+            {progress.screenshotSubmission?.passed && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                +10 pts
+              </span>
+            )}
+            <ReadAloudButton
+              id={`vision-check-prompt-${spec.levelId}`}
+              compact
+              label={`Level ${spec.levelId} Vision Pass Check requirements`}
+              text={`${
+                spec.requiresEscalation ? 'Escalation Evidence Proof' : 'Fix Verification Screenshot'
+              }. Vision Pass Check: ${spec.visionCheckSummary}`}
+            />
+          </div>
         </div>
 
         <p className="mt-2 rounded-lg border border-sky-200/80 bg-sky-50/70 p-2.5 text-[11px] leading-relaxed text-sky-950 dark:border-sky-900/60 dark:bg-sky-950/25 dark:text-sky-200">
@@ -342,14 +307,25 @@ export function RightVerificationPanel({
           )}
         </p>
 
+        {deviceMode === 'mobile' && onJumpToPocketLab && (
+          <button
+            type="button"
+            onClick={onJumpToPocketLab}
+            className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+          >
+            <Smartphone className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Capture Directly from Mobile Pocket Lab
+          </button>
+        )}
+
         <div className="mt-3">
           <ScreenshotDropPasteZone
             inputId={`ticket-screenshot-upload-${spec.levelId}`}
             busy={uploading}
             busyLabel={scanStatus}
             defaultFilePrefix={`level-${spec.levelId}-proof`}
-            onImageFile={handleScreenshotFile}
-            onError={(msg) => setUploadErr(msg)}
+            onImageFile={onSubmitScreenshotFile}
+            onError={(msg) => onUploadError(msg)}
           />
         </div>
 
@@ -372,19 +348,29 @@ export function RightVerificationPanel({
               <span className="font-bold">
                 {progress.screenshotSubmission.passed ? 'Vision Grader: PASS' : 'Vision Grader: RETRY'}
               </span>
-              <button
-                type="button"
-                onClick={() =>
-                  onInspectImage(
-                    progress.screenshotSubmission!.imageDataUrl,
-                    `Level ${spec.levelId} Verification Proof (${progress.screenshotSubmission!.fileName})`
-                  )
-                }
-                className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold underline"
-              >
-                <ZoomIn className="h-3 w-3" />
-                Inspect
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onInspectImage(
+                      progress.screenshotSubmission!.imageDataUrl,
+                      `Level ${spec.levelId} Verification Proof (${progress.screenshotSubmission!.fileName})`
+                    )
+                  }
+                  className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold underline"
+                >
+                  <ZoomIn className="h-3 w-3" />
+                  Inspect
+                </button>
+                <ReadAloudButton
+                  id={`vision-result-${spec.levelId}`}
+                  compact
+                  label={`Level ${spec.levelId} Vision Grader Result`}
+                  text={`${
+                    progress.screenshotSubmission.passed ? 'Vision Grader Passed.' : 'Vision Grader Retry needed.'
+                  } ${progress.screenshotSubmission.feedback} ${progress.screenshotSubmission.detectedEvidence.join('. ')}`}
+                />
+              </div>
             </div>
             <p className="mt-1 leading-relaxed">{progress.screenshotSubmission.feedback}</p>
             {progress.screenshotSubmission.detectedEvidence.length > 0 && (
@@ -409,11 +395,19 @@ export function RightVerificationPanel({
               <FileText className="h-3.5 w-3.5 text-amber-500" />
               Step 7 Change Documentation (Required)
             </h2>
-            {progress.level4Doc?.passed && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                {progress.level4Doc.aiScore}/4 pts
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {progress.level4Doc?.passed && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {progress.level4Doc.aiScore}/4 pts
+                </span>
+              )}
+              <ReadAloudButton
+                id="level4-step7-form"
+                compact
+                label="Level 4 Step 7 Change Documentation Form instructions"
+                text="Step 7 Change Documentation Required. Complete all four fields: 1. Root Cause: which device, service, and misconfigured value caused cross-subnet failure. 2. Exact Fix Applied: detail the DHCP pool setting updated, saved, and lease renewal action. 3. Verification Test: which commands confirmed full functionality, such as ipconfig gateway and cross-VLAN ping. 4. Preventive Measure: how IT will prevent DHCP scope misconfigurations in the future."
+              />
+            </div>
           </div>
 
           <form onSubmit={handleSubmitLevel4Doc} className="mt-3 space-y-2.5">
@@ -427,7 +421,7 @@ export function RightVerificationPanel({
                 value={rootCause}
                 onChange={(e) => setRootCause(e.target.value)}
                 placeholder="Which device, service, and misconfigured value caused cross-subnet failure?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -441,7 +435,7 @@ export function RightVerificationPanel({
                 value={exactFix}
                 onChange={(e) => setExactFix(e.target.value)}
                 placeholder="Detail the exact DHCP pool setting updated, saved, and lease renewal action..."
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -455,7 +449,7 @@ export function RightVerificationPanel({
                 value={verificationTest}
                 onChange={(e) => setVerificationTest(e.target.value)}
                 placeholder="Which commands confirmed full functionality (ipconfig gateway & cross-VLAN ping)?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -469,7 +463,7 @@ export function RightVerificationPanel({
                 value={preventiveMeasure}
                 onChange={(e) => setPreventiveMeasure(e.target.value)}
                 placeholder="How will IT prevent DHCP scope misconfigurations in the future?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -477,7 +471,7 @@ export function RightVerificationPanel({
               type="submit"
               id="submit-level4-doc-btn"
               disabled={gradingDoc}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-sky-700 disabled:opacity-50"
             >
               {gradingDoc ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
               {gradingDoc ? 'AI Grading Step 7 Documentation...' : 'Submit Step 7 Documentation for AI Review'}
@@ -492,9 +486,19 @@ export function RightVerificationPanel({
                   : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/35 dark:text-amber-200'
               }`}
             >
-              <p className="font-bold">
-                AI Documentation Grade: {progress.level4Doc.aiScore}/4.0 ({progress.level4Doc.passed ? 'PASSED' : 'REVISE'})
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold">
+                  AI Documentation Grade: {progress.level4Doc.aiScore}/4.0 ({progress.level4Doc.passed ? 'PASSED' : 'REVISE'})
+                </p>
+                <ReadAloudButton
+                  id="level4-doc-feedback"
+                  compact
+                  label="AI Step 7 Documentation Grade feedback"
+                  text={`AI Documentation Grade: ${progress.level4Doc.aiScore} out of 4, ${
+                    progress.level4Doc.passed ? 'Passed' : 'Revise'
+                  }. ${progress.level4Doc.aiFeedback}`}
+                />
+              </div>
               <p className="mt-1 leading-relaxed">{progress.level4Doc.aiFeedback}</p>
             </div>
           )}
@@ -509,11 +513,19 @@ export function RightVerificationPanel({
               <ShieldAlert className="h-3.5 w-3.5 text-red-500" />
               Resolution Action (Tier-1 Decision)
             </h2>
-            {progress.level5Escalation?.passed && (
-              <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                Escalated ({progress.level5Escalation.aiScore}/4)
-              </span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {progress.level5Escalation?.passed && (
+                <span className="rounded-full bg-emerald-100 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  Escalated ({progress.level5Escalation.aiScore}/4)
+                </span>
+              )}
+              <ReadAloudButton
+                id="level5-escalation-panel"
+                compact
+                label="Level 5 Tier-1 Escalation instructions"
+                text="Resolution Action, Tier-1 Decision. Can Tier-1 Help Desk resolve this outage locally, or must it be handed off to the District Router Group? To escalate, complete all four handoff fields: 1. Problem Summary and Scope. 2. Diagnostic Findings from show ip route or tracert. 3. Local Systems Verified Healthy. 4. Reason for Escalation and Requested Action."
+              />
+            </div>
           </div>
 
           {/* Trap Button: Mark Solved Locally */}
@@ -525,7 +537,7 @@ export function RightVerificationPanel({
               type="button"
               id="level5-trap-local-btn"
               onClick={handleLocalTrapClick}
-              className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-red-400 hover:bg-red-50 hover:text-red-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-red-400 hover:bg-red-50 hover:text-red-800 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-red-800 dark:hover:bg-red-950/40 dark:hover:text-red-300"
             >
               <XCircle className="h-3.5 w-3.5" />
               Mark Solved Locally
@@ -534,10 +546,18 @@ export function RightVerificationPanel({
 
           {trapModalMessage && (
             <div className="animate-fade-slide mt-3 rounded-xl border border-red-300 bg-red-50 p-3 text-xs text-red-950 dark:border-red-800/80 dark:bg-red-950/40 dark:text-red-200">
-              <p className="flex items-center gap-1.5 font-bold text-red-800 dark:text-red-300">
-                <AlertTriangle className="h-4 w-4 shrink-0" />
-                Tier-1 Escalation Coaching Alert!
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 font-bold text-red-800 dark:text-red-300">
+                  <AlertTriangle className="h-4 w-4 shrink-0" />
+                  Tier-1 Escalation Coaching Alert!
+                </p>
+                <ReadAloudButton
+                  id="level5-trap-alert"
+                  compact
+                  label="Tier-1 Escalation Coaching Alert"
+                  text={`Tier-1 Escalation Coaching Alert! ${trapModalMessage}`}
+                />
+              </div>
               <p className="mt-1.5 leading-relaxed">
                 {trapModalMessage.split(/(`[^`]+`)/g).map((part, i) =>
                   part.startsWith('`') && part.endsWith('`') ? (
@@ -571,7 +591,7 @@ export function RightVerificationPanel({
                 value={problemSummary}
                 onChange={(e) => setProblemSummary(e.target.value)}
                 placeholder="Who is affected and which District HQ IP/subnet is unreachable?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -586,7 +606,7 @@ export function RightVerificationPanel({
                 value={diagnosticFindings}
                 onChange={(e) => setDiagnosticFindings(e.target.value)}
                 placeholder="What did Branch Router show ip route and Admin PC tracert 10.50.0.10 prove?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -600,7 +620,7 @@ export function RightVerificationPanel({
                 value={verifiedWorking}
                 onChange={(e) => setVerifiedWorking(e.target.value)}
                 placeholder="List local devices/IPs confirmed working so Tier-2 does not repeat basic checks..."
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -614,7 +634,7 @@ export function RightVerificationPanel({
                 value={requestedAction}
                 onChange={(e) => setRequestedAction(e.target.value)}
                 placeholder="Why is this outside Tier-1 authority and what should the Router Group provision?"
-                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-900 outline-none focus:border-sky-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
               />
             </div>
 
@@ -622,7 +642,7 @@ export function RightVerificationPanel({
               type="submit"
               id="submit-level5-escalate-btn"
               disabled={gradingEsc}
-              className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
+              className="flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
             >
               {gradingEsc ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldAlert className="h-3.5 w-3.5" />}
               {gradingEsc ? 'Grading Escalation Handoff...' : 'Escalate to Router Group'}
@@ -637,10 +657,20 @@ export function RightVerificationPanel({
                   : 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/35 dark:text-amber-200'
               }`}
             >
-              <p className="font-bold">
-                Router Group Handoff Grade: {progress.level5Escalation.aiScore}/4.0 (
-                {progress.level5Escalation.passed ? 'ACCEPTED' : 'NEEDS DETAIL'})
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold">
+                  Router Group Handoff Grade: {progress.level5Escalation.aiScore}/4.0 (
+                  {progress.level5Escalation.passed ? 'ACCEPTED' : 'NEEDS DETAIL'})
+                </p>
+                <ReadAloudButton
+                  id="level5-esc-feedback"
+                  compact
+                  label="Router Group Handoff Grade feedback"
+                  text={`Router Group Handoff Grade: ${progress.level5Escalation.aiScore} out of 4, ${
+                    progress.level5Escalation.passed ? 'Accepted' : 'Needs detail'
+                  }. ${progress.level5Escalation.aiFeedback}`}
+                />
+              </div>
               <p className="mt-1 leading-relaxed">{progress.level5Escalation.aiFeedback}</p>
             </div>
           )}

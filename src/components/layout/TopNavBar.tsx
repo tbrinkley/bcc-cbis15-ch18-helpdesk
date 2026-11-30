@@ -10,10 +10,14 @@ import {
   CheckCircle2,
   ShieldCheck,
   Trophy,
-  HardDrive,
+  Smartphone,
+  Monitor,
+  Type,
+  VolumeX,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useSpeech } from '../../context/SpeechContext';
 import { useLabProgress, type ActiveView } from '../../context/LabProgressContext';
 import { formatDurationHMS } from '../../services/sessionTimer';
 import { getRankForScore, TICKET_LEVELS } from '../../data/curriculum';
@@ -22,10 +26,13 @@ import { ScoreBreakdownModal } from '../common/ScoreBreakdownModal';
 export function TopNavBar() {
   const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { activeId, stop, rate, setRate, largeText, toggleLargeText } = useSpeech();
   const {
     record,
     activeView,
     setActiveView,
+    deviceMode,
+    setDeviceMode,
     liveElapsedSeconds,
     isLevelUnlocked,
     isCertificateUnlocked,
@@ -71,27 +78,32 @@ export function TopNavBar() {
     },
   ];
 
+  const cycleRate = () => {
+    const next = rate < 0.95 ? 1.0 : rate < 1.15 ? 1.2 : 0.85;
+    setRate(next);
+  };
+
   return (
     <>
       <header className="no-print sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-xs dark:border-slate-800 dark:bg-[#121a24]/95">
         <div className="mx-auto max-w-[1600px] px-3 sm:px-5">
           {/* Primary Row */}
-          <div className="flex h-14 items-center justify-between gap-3">
+          <div className="flex h-14 items-center justify-between gap-2">
             {/* Brand */}
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-center gap-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-600 text-white">
                 <Terminal className="h-4 w-4" />
               </div>
               <div className="min-w-0 leading-tight">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <span className="truncate text-sm font-bold text-slate-900 dark:text-white">
-                    BCC IT Service Desk
+                    BCC Service Desk
                   </span>
                   <span className="hidden rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-600 sm:inline dark:bg-slate-800 dark:text-slate-300">
-                    CBIS 15 · Ch. 18
+                    CBIS 15
                   </span>
                 </div>
-                <p className="hidden truncate text-[11px] text-slate-500 md:block dark:text-slate-400">
+                <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                   {user.fullName}
                 </p>
               </div>
@@ -132,53 +144,107 @@ export function TopNavBar() {
             </nav>
 
             {/* Right HUD Controls */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              {/* Mobile / Desktop Mode Toggle */}
+              <button
+                type="button"
+                id="toggle-device-mode-btn"
+                onClick={() => setDeviceMode(deviceMode === 'mobile' ? 'desktop' : 'mobile')}
+                title={
+                  deviceMode === 'mobile'
+                    ? 'Mobile Pocket Lab active — tap to switch to Desktop Packet Tracer mode'
+                    : 'Desktop Packet Tracer mode active — tap to switch to Mobile Pocket Lab simulator'
+                }
+                className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2 text-[11px] font-bold transition ${
+                  deviceMode === 'mobile'
+                    ? 'border-emerald-400 bg-emerald-50 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-sky-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                }`}
+              >
+                {deviceMode === 'mobile' ? (
+                  <>
+                    <Smartphone className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Mobile Lab</span>
+                  </>
+                ) : (
+                  <>
+                    <Monitor className="h-3.5 w-3.5" />
+                    <span className="hidden sm:inline">Desktop PT</span>
+                  </>
+                )}
+              </button>
+
+              {/* Active Speech Stop / Speed Controls */}
+              {activeId && (
+                <button
+                  type="button"
+                  onClick={stop}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg bg-amber-500 px-2 text-xs font-bold text-white shadow-xs transition hover:bg-amber-600"
+                  aria-label="Stop reading aloud"
+                >
+                  <VolumeX className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Stop</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={cycleRate}
+                title={`Voice reading speed: ${rate}x (click to cycle 0.85x / 1.0x / 1.2x)`}
+                className="hidden h-8 items-center rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-[10px] font-bold text-slate-600 transition hover:bg-slate-100 md:inline-flex dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+              >
+                {rate}x
+              </button>
+
+              {/* Low-vision Large Text Toggle */}
+              <button
+                type="button"
+                id="toggle-large-text-btn"
+                onClick={toggleLargeText}
+                aria-pressed={largeText}
+                title="Toggle larger text for low-vision readability"
+                className={`inline-flex h-8 items-center gap-0.5 rounded-lg border px-2 text-xs font-bold transition ${
+                  largeText
+                    ? 'border-sky-500 bg-sky-600 text-white'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                }`}
+              >
+                <Type className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">A+</span>
+              </button>
+
               {/* Score & XP clickable button */}
               <button
                 type="button"
                 id="score-hud-btn"
                 onClick={() => setScoreModalOpen(true)}
-                className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-left transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-sky-600"
+                className="flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2 text-left transition hover:border-sky-400 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-sky-600"
                 title="View 100-Point Rubric & Badges"
               >
-                <Trophy className="h-4 w-4 text-amber-500" />
+                <Trophy className="h-3.5 w-3.5 text-amber-500" />
                 <div className="leading-tight">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                      {record.totalScore.toFixed(1)} / 100 pts
-                    </span>
-                    <span className="hidden font-mono text-[10px] font-semibold text-amber-600 sm:inline dark:text-amber-400">
-                      · {record.xp} XP
-                    </span>
-                  </div>
-                  <p className="hidden text-[10px] text-slate-500 md:block dark:text-slate-400">
+                  <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                    {record.totalScore.toFixed(1)}/100
+                  </span>
+                  <span className="hidden text-[10px] text-slate-500 lg:ml-1.5 lg:inline dark:text-slate-400">
                     {rank.title}
-                  </p>
+                  </span>
                 </div>
               </button>
 
               {/* Cumulative Active Timer */}
               <div
-                className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs font-semibold text-slate-700 sm:flex dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
+                className="hidden h-8 items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 font-mono text-xs font-semibold text-slate-700 sm:flex dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-200"
                 title="Cumulative Active Session Time saved locally across refreshes"
               >
                 <Clock className="h-3.5 w-3.5 text-sky-500" />
                 {formatDurationHMS(liveElapsedSeconds)}
               </div>
 
-              {/* Saved Locally Indicator */}
-              <div
-                className="hidden items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50/70 px-2 py-1 text-[11px] font-medium text-emerald-700 lg:flex dark:border-emerald-900/70 dark:bg-emerald-950/30 dark:text-emerald-300"
-                title="Your progress is automatically saved in this browser"
-              >
-                <HardDrive className="h-3.5 w-3.5" />
-                <span>Saved</span>
-              </div>
-
               <button
                 type="button"
                 onClick={toggleTheme}
-                className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 aria-label="Toggle dark/light enterprise theme"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -187,11 +253,11 @@ export function TopNavBar() {
               <button
                 type="button"
                 onClick={signOut}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
-                title="Switch student (your progress remains saved locally)"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-2 text-xs font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                title="Sign out"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
+                <span className="hidden md:inline">Sign Out</span>
               </button>
             </div>
           </div>
@@ -207,7 +273,7 @@ export function TopNavBar() {
                     type="button"
                     disabled={!item.unlocked}
                     onClick={() => setActiveView(item.view)}
-                    className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                    className={`inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
                       isActive
                         ? 'bg-sky-600 text-white'
                         : item.completed

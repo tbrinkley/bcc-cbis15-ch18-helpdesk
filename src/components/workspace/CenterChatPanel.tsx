@@ -12,6 +12,7 @@ import type { TicketLevelProgress, TicketLevelSpec } from '../../types';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { sendHelpDeskMessage } from '../../services/aiService';
 import { SocraticMentorPanel } from './SocraticMentorPanel';
+import { ReadAloudButton } from '../common/ReadAloudButton';
 
 interface CenterChatPanelProps {
   spec: TicketLevelSpec;
@@ -82,16 +83,18 @@ export function CenterChatPanel({ spec, progress }: CenterChatPanelProps) {
     void sendQuestion(input);
   };
 
+  const latestUserMsg = [...progress.helpDeskChat].reverse().find((m) => m.sender === 'user');
+
   return (
-    <section className="noc-panel flex min-h-[640px] flex-col overflow-hidden rounded-xl">
+    <section className="noc-panel flex min-h-[560px] flex-col overflow-hidden rounded-xl lg:min-h-[640px]">
       {/* Header Tabs + Prominent "Need a Nudge?" Mentor Launcher */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/90 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-900/70">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             id="tab-helpdesk-chat"
             onClick={() => setActiveTab('caller')}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'caller'
                 ? 'bg-sky-600 text-white shadow-xs'
                 : 'text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-slate-800'
@@ -105,7 +108,7 @@ export function CenterChatPanel({ spec, progress }: CenterChatPanelProps) {
             type="button"
             id="tab-socratic-mentor"
             onClick={() => setActiveTab('mentor')}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+            className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
               activeTab === 'mentor'
                 ? 'border-amber-500 bg-amber-600 text-white shadow-xs'
                 : 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-300 dark:hover:bg-amber-950/70'
@@ -122,9 +125,17 @@ export function CenterChatPanel({ spec, progress }: CenterChatPanelProps) {
         </div>
 
         {activeTab === 'caller' && (
-          <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
-            <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
-            Interview: {progress.interviewScore.toFixed(1)}/4.0
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-mono text-[11px] font-bold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200">
+              <UserCheck className="h-3.5 w-3.5 text-emerald-500" />
+              {progress.interviewScore.toFixed(1)}/4.0
+            </div>
+            <ReadAloudButton
+              id={`hd-latest-${spec.levelId}`}
+              compact
+              label={`Latest message from ${spec.callerName}`}
+              text={`${spec.callerName}, ${spec.callerRole}, says: ${latestUserMsg?.text || spec.openingMessage}`}
+            />
           </div>
         )}
       </div>
@@ -139,7 +150,7 @@ export function CenterChatPanel({ spec, progress }: CenterChatPanelProps) {
           <div className="border-b border-slate-200 bg-white px-4 py-2.5 dark:border-slate-800 dark:bg-[#121a24]">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sky-600 font-mono text-xs font-bold text-white">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-600 font-mono text-xs font-bold text-white">
                   {spec.callerInitials}
                 </div>
                 <div>
@@ -190,11 +201,22 @@ export function CenterChatPanel({ spec, progress }: CenterChatPanelProps) {
                   key={msg.id}
                   className={`flex flex-col ${isStudent ? 'items-end' : 'items-start'}`}
                 >
-                  <span className="mb-1 px-1 text-[10px] font-semibold text-slate-400">
-                    {isStudent ? 'You (Tier-1 Tech)' : spec.callerName}
-                  </span>
+                  <div className="mb-1 flex items-center gap-1.5 px-1">
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {isStudent ? 'You (Tier-1 Tech)' : spec.callerName}
+                    </span>
+                    {!isStudent && (
+                      <ReadAloudButton
+                        id={`hd-msg-${msg.id}`}
+                        compact
+                        label={`Message from ${spec.callerName}`}
+                        text={`${spec.callerName} says: ${msg.text}`}
+                        className="!h-6 !min-w-[24px] !px-1.5"
+                      />
+                    )}
+                  </div>
                   <div
-                    className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
+                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
                       isStudent
                         ? 'rounded-tr-xs bg-sky-600 text-white'
                         : 'rounded-tl-xs border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100'
