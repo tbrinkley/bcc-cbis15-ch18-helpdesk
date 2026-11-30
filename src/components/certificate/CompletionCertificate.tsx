@@ -21,6 +21,157 @@ import {
   formatDurationHMS,
 } from '../../services/sessionTimer';
 
+/**
+ * Ceremonial Golden Barstow Community College Seal (print-safe vector SVG medallion).
+ */
+function GoldenBccSeal() {
+  // Build a crisp 36-tooth gold foil scalloped sunburst rim
+  const points: string[] = [];
+  const teeth = 36;
+  const cx = 100;
+  const cy = 100;
+  for (let i = 0; i < teeth * 2; i++) {
+    const angle = (i * Math.PI) / teeth - Math.PI / 2;
+    const radius = i % 2 === 0 ? 94 : 86;
+    const x = cx + radius * Math.cos(angle);
+    const y = cy + radius * Math.sin(angle);
+    points.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center" aria-label="Official Golden Barstow Community College Seal">
+      <svg
+        viewBox="0 0 200 200"
+        className="h-32 w-32 drop-shadow-md sm:h-36 sm:w-36"
+        role="img"
+        aria-label="Barstow Community College Golden Seal"
+      >
+        <defs>
+          <linearGradient id="bccGoldOuter" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#fef08a" />
+            <stop offset="28%" stopColor="#f59e0b" />
+            <stop offset="55%" stopColor="#fde047" />
+            <stop offset="82%" stopColor="#b45309" />
+            <stop offset="100%" stopColor="#eab308" />
+          </linearGradient>
+          <radialGradient id="bccGoldFace" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stopColor="#fef9c3" />
+            <stop offset="45%" stopColor="#facc15" />
+            <stop offset="85%" stopColor="#ca8a04" />
+            <stop offset="100%" stopColor="#854d0e" />
+          </radialGradient>
+          <linearGradient id="bccGoldInnerRing" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#92400e" />
+            <stop offset="50%" stopColor="#fef08a" />
+            <stop offset="100%" stopColor="#78350f" />
+          </linearGradient>
+          <path id="bccTopArc" d="M 38,100 A 62,62 0 1,1 162,100" />
+          <path id="bccBottomArc" d="M 31,100 A 69,69 0 0,0 169,100" />
+        </defs>
+
+        {/* Gold foil scalloped outer medallion */}
+        <polygon
+          points={points.join(' ')}
+          fill="url(#bccGoldOuter)"
+          stroke="#92400e"
+          strokeWidth="1.6"
+        />
+
+        {/* Inner raised circular coin */}
+        <circle cx="100" cy="100" r="80" fill="url(#bccGoldFace)" stroke="#854d0e" strokeWidth="2.2" />
+        <circle
+          cx="100"
+          cy="100"
+          r="75"
+          fill="none"
+          stroke="#fef9c3"
+          strokeWidth="1.2"
+          strokeDasharray="3 2.5"
+        />
+
+        {/* Inner crest ring */}
+        <circle cx="100" cy="100" r="53" fill="#fef3c7" fillOpacity="0.28" stroke="url(#bccGoldInnerRing)" strokeWidth="2" />
+        <circle cx="100" cy="100" r="49" fill="none" stroke="#854d0e" strokeWidth="0.9" />
+
+        {/* Circular curved college text */}
+        <text
+          fill="#451a03"
+          fontSize="9.8"
+          fontWeight="800"
+          letterSpacing="1.35"
+          fontFamily="Inter, system-ui, sans-serif"
+        >
+          <textPath href="#bccTopArc" startOffset="50%" textAnchor="middle">
+            BARSTOW COMMUNITY COLLEGE
+          </textPath>
+        </text>
+        <text
+          fill="#451a03"
+          fontSize="8.8"
+          fontWeight="800"
+          letterSpacing="1.6"
+          fontFamily="Inter, system-ui, sans-serif"
+        >
+          <textPath href="#bccBottomArc" startOffset="50%" textAnchor="middle">
+            • CALIFORNIA • EXCELLENCE •
+          </textPath>
+        </text>
+
+        {/* Side stars */}
+        <text x="36" y="104" textAnchor="middle" fill="#78350f" fontSize="10">
+          ★
+        </text>
+        <text x="164" y="104" textAnchor="middle" fill="#78350f" fontSize="10">
+          ★
+        </text>
+
+        {/* Top tiny crown stars */}
+        <text x="100" y="72" textAnchor="middle" fill="#78350f" fontSize="9" letterSpacing="3">
+          ★ ★ ★
+        </text>
+
+        {/* Embossed BCC Center Monogram */}
+        <text
+          x="100"
+          y="108"
+          textAnchor="middle"
+          fill="#451a03"
+          fontSize="33"
+          fontWeight="900"
+          letterSpacing="2"
+          fontFamily="Georgia, 'Times New Roman', serif"
+        >
+          BCC
+        </text>
+
+        {/* Official CBIS 15 Gold-Bordered Banner Ribbon */}
+        <rect
+          x="64"
+          y="116"
+          width="72"
+          height="18"
+          rx="9"
+          fill="#0f172a"
+          stroke="#fef08a"
+          strokeWidth="1.4"
+        />
+        <text
+          x="100"
+          y="128.5"
+          textAnchor="middle"
+          fill="#fde047"
+          fontSize="9.5"
+          fontWeight="800"
+          letterSpacing="1.4"
+          fontFamily="JetBrains Mono, monospace"
+        >
+          CBIS 15
+        </text>
+      </svg>
+    </div>
+  );
+}
+
 export function CompletionCertificate() {
   const { record, setActiveView, regenerateCertificateFeedback } = useLabProgress();
   const [copied, setCopied] = useState(false);
@@ -85,7 +236,7 @@ export function CompletionCertificate() {
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
           <span>
-            Verified in Cloud Firestore · ID:{' '}
+            Verification ID:{' '}
             <strong className="font-mono text-slate-900 dark:text-white">{cert.verificationId}</strong>
           </span>
         </div>
@@ -121,16 +272,16 @@ export function CompletionCertificate() {
       </div>
 
       {/* Printable Official Academic Certificate Sheet */}
-      <article className="certificate-print-sheet overflow-hidden rounded-2xl border-2 border-sky-900/20 bg-white text-slate-900 shadow-xl dark:border-sky-800/60">
+      <article className="certificate-print-sheet overflow-hidden rounded-2xl border-2 border-amber-500/40 bg-white text-slate-900 shadow-xl">
         {/* Top Institutional Masthead */}
-        <div className="bg-slate-900 px-8 py-6 text-white">
+        <div className="border-b-4 border-amber-400 bg-slate-900 px-8 py-6 text-white">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div className="flex items-center gap-3.5">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-amber-400/40 bg-amber-500/15 text-amber-400">
                 <Award className="h-7 w-7" />
               </div>
               <div>
-                <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-sky-400 uppercase">
+                <p className="font-mono text-[11px] font-bold tracking-[0.2em] text-amber-400 uppercase">
                   {COURSE_META.institution} · Official Lab Credential
                 </p>
                 <h1 className="mt-0.5 text-xl font-extrabold tracking-tight sm:text-2xl">
@@ -153,7 +304,7 @@ export function CompletionCertificate() {
         {/* Certificate Body */}
         <div className="space-y-6 p-6 sm:p-8">
           {/* Recipient + Course Banner */}
-          <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 md:flex-row md:items-end">
+          <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 md:flex-row md:items-end">
             <div>
               <p className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
                 Awarded To
@@ -162,8 +313,7 @@ export function CompletionCertificate() {
                 {cert.studentName}
               </p>
               <p className="mt-1 text-sm font-medium text-slate-600">
-                {cert.courseName} · Student ID:{' '}
-                <span className="font-mono font-semibold text-slate-900">{cert.studentId}</span>
+                {cert.courseName} · {COURSE_META.institution}
               </p>
             </div>
 
@@ -186,7 +336,7 @@ export function CompletionCertificate() {
               </div>
               <div className="col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 sm:col-span-1">
                 <p className="text-[10px] font-semibold text-slate-500 uppercase">
-                  Firestore Verification ID
+                  Verification ID
                 </p>
                 <p className="mt-0.5 font-mono text-[11px] font-bold text-slate-900">
                   {cert.verificationId}
@@ -261,13 +411,13 @@ export function CompletionCertificate() {
             </div>
           </div>
 
-          {/* Personalized Qualitative Feedback Box (Gemini) */}
+          {/* Personalized Qualitative Feedback Box */}
           <div className="rounded-xl border border-sky-200 bg-sky-50/50 p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-sky-600" />
                 <h2 className="text-xs font-bold tracking-wider text-sky-900 uppercase">
-                  Personalized Qualitative Performance Review (Gemini AI Diagnostic Evaluation)
+                  Personalized Qualitative Performance Review (Diagnostic Evaluation)
                 </h2>
               </div>
               <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800">
@@ -294,8 +444,46 @@ export function CompletionCertificate() {
             </div>
           </div>
 
+          {/* Official Faculty Signatures & Golden BCC Seal */}
+          <div className="grid grid-cols-1 items-center gap-6 border-t border-slate-200 pt-6 sm:grid-cols-3">
+            {/* Left Instructor — Wesley Frogge */}
+            <div className="flex flex-col items-center text-center">
+              <p
+                className="text-2xl italic tracking-wide text-slate-800"
+                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+              >
+                Wesley Frogge
+              </p>
+              <div className="mt-2 h-px w-52 bg-slate-400" />
+              <p className="mt-2 text-sm font-extrabold text-slate-900">Wesley Frogge</p>
+              <p className="text-xs font-medium text-slate-500">
+                Instructor · CBIS 15 Information Networking
+              </p>
+              <p className="text-[11px] text-slate-400">Barstow Community College</p>
+            </div>
+
+            {/* Center Golden BCC Seal */}
+            <GoldenBccSeal />
+
+            {/* Right Instructor — Timothy Brinkley */}
+            <div className="flex flex-col items-center text-center">
+              <p
+                className="text-2xl italic tracking-wide text-slate-800"
+                style={{ fontFamily: "Georgia, 'Times New Roman', serif" }}
+              >
+                Timothy Brinkley
+              </p>
+              <div className="mt-2 h-px w-52 bg-slate-400" />
+              <p className="mt-2 text-sm font-extrabold text-slate-900">Timothy Brinkley</p>
+              <p className="text-xs font-medium text-slate-500">
+                Instructor · CBIS 15 Information Networking
+              </p>
+              <p className="text-[11px] text-slate-400">Barstow Community College</p>
+            </div>
+          </div>
+
           {/* Footer Verification Line */}
-          <div className="flex flex-col items-start justify-between gap-2 border-t border-slate-200 pt-4 text-[11px] text-slate-500 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start justify-between gap-2 border-t border-slate-200 pt-3.5 text-[11px] text-slate-500 sm:flex-row sm:items-center">
             <span>
               Barstow Community College · CBIS 15 (Information Networking) · Cisco Packet Tracer &amp; CompTIA
               Network+ Ch. 18

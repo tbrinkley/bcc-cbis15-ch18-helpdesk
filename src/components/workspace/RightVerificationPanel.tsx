@@ -43,39 +43,98 @@ export function RightVerificationPanel({
   const [uploading, setUploading] = useState(false);
   const [uploadErr, setUploadErr] = useState<string | null>(null);
 
-  // Level 4 Step 7 Change Documentation Form state
-  const [rootCause, setRootCause] = useState(progress.level4Doc?.rootCause || '');
-  const [exactFix, setExactFix] = useState(progress.level4Doc?.exactFix || '');
-  const [verificationTest, setVerificationTest] = useState(progress.level4Doc?.verificationTest || '');
-  const [preventiveMeasure, setPreventiveMeasure] = useState(progress.level4Doc?.preventiveMeasure || '');
+  const draftKey = user ? `bcc_cbis15_form_drafts_${user.uid}` : null;
+
+  const readDrafts = () => {
+    if (!draftKey) return {} as Record<string, string>;
+    try {
+      return JSON.parse(localStorage.getItem(draftKey) || '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  };
+
+  // Level 4 Step 7 Change Documentation Form state (backed by local draft)
+  const [rootCause, setRootCause] = useState(
+    () => progress.level4Doc?.rootCause || readDrafts().l4_rootCause || ''
+  );
+  const [exactFix, setExactFix] = useState(
+    () => progress.level4Doc?.exactFix || readDrafts().l4_exactFix || ''
+  );
+  const [verificationTest, setVerificationTest] = useState(
+    () => progress.level4Doc?.verificationTest || readDrafts().l4_verificationTest || ''
+  );
+  const [preventiveMeasure, setPreventiveMeasure] = useState(
+    () => progress.level4Doc?.preventiveMeasure || readDrafts().l4_preventiveMeasure || ''
+  );
   const [gradingDoc, setGradingDoc] = useState(false);
 
-  // Level 5 Escalation Form & Trap Coaching state
-  const [problemSummary, setProblemSummary] = useState(progress.level5Escalation?.problemSummary || '');
-  const [diagnosticFindings, setDiagnosticFindings] = useState(
-    progress.level5Escalation?.diagnosticFindings || ''
+  // Level 5 Escalation Form & Trap Coaching state (backed by local draft)
+  const [problemSummary, setProblemSummary] = useState(
+    () => progress.level5Escalation?.problemSummary || readDrafts().l5_problemSummary || ''
   );
-  const [verifiedWorking, setVerifiedWorking] = useState(progress.level5Escalation?.verifiedWorking || '');
-  const [requestedAction, setRequestedAction] = useState(progress.level5Escalation?.requestedAction || '');
+  const [diagnosticFindings, setDiagnosticFindings] = useState(
+    () => progress.level5Escalation?.diagnosticFindings || readDrafts().l5_diagnosticFindings || ''
+  );
+  const [verifiedWorking, setVerifiedWorking] = useState(
+    () => progress.level5Escalation?.verifiedWorking || readDrafts().l5_verifiedWorking || ''
+  );
+  const [requestedAction, setRequestedAction] = useState(
+    () => progress.level5Escalation?.requestedAction || readDrafts().l5_requestedAction || ''
+  );
   const [gradingEsc, setGradingEsc] = useState(false);
   const [trapModalMessage, setTrapModalMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setUploadErr(null);
     setTrapModalMessage(null);
-    if (spec.levelId === 4 && progress.level4Doc) {
-      setRootCause(progress.level4Doc.rootCause || '');
-      setExactFix(progress.level4Doc.exactFix || '');
-      setVerificationTest(progress.level4Doc.verificationTest || '');
-      setPreventiveMeasure(progress.level4Doc.preventiveMeasure || '');
+    const drafts = readDrafts();
+    if (spec.levelId === 4) {
+      setRootCause(progress.level4Doc?.rootCause || drafts.l4_rootCause || '');
+      setExactFix(progress.level4Doc?.exactFix || drafts.l4_exactFix || '');
+      setVerificationTest(progress.level4Doc?.verificationTest || drafts.l4_verificationTest || '');
+      setPreventiveMeasure(progress.level4Doc?.preventiveMeasure || drafts.l4_preventiveMeasure || '');
     }
-    if (spec.levelId === 5 && progress.level5Escalation) {
-      setProblemSummary(progress.level5Escalation.problemSummary || '');
-      setDiagnosticFindings(progress.level5Escalation.diagnosticFindings || '');
-      setVerifiedWorking(progress.level5Escalation.verifiedWorking || '');
-      setRequestedAction(progress.level5Escalation.requestedAction || '');
+    if (spec.levelId === 5) {
+      setProblemSummary(progress.level5Escalation?.problemSummary || drafts.l5_problemSummary || '');
+      setDiagnosticFindings(
+        progress.level5Escalation?.diagnosticFindings || drafts.l5_diagnosticFindings || ''
+      );
+      setVerifiedWorking(progress.level5Escalation?.verifiedWorking || drafts.l5_verifiedWorking || '');
+      setRequestedAction(progress.level5Escalation?.requestedAction || drafts.l5_requestedAction || '');
     }
   }, [spec.levelId, progress.level4Doc, progress.level5Escalation]);
+
+  // Persist form drafts continuously so refreshing mid-sentence keeps student typing
+  useEffect(() => {
+    if (!draftKey) return;
+    try {
+      const next = {
+        ...readDrafts(),
+        l4_rootCause: rootCause,
+        l4_exactFix: exactFix,
+        l4_verificationTest: verificationTest,
+        l4_preventiveMeasure: preventiveMeasure,
+        l5_problemSummary: problemSummary,
+        l5_diagnosticFindings: diagnosticFindings,
+        l5_verifiedWorking: verifiedWorking,
+        l5_requestedAction: requestedAction,
+      };
+      localStorage.setItem(draftKey, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
+  }, [
+    draftKey,
+    rootCause,
+    exactFix,
+    verificationTest,
+    preventiveMeasure,
+    problemSummary,
+    diagnosticFindings,
+    verifiedWorking,
+    requestedAction,
+  ]);
 
   if (!user) return null;
 

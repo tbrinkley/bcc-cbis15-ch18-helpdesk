@@ -35,13 +35,20 @@ export function formatDateOnly(isoString?: string): string {
   });
 }
 
-export function generateVerificationId(studentId: string): string {
+export function generateVerificationId(studentNameOrId: string): string {
   const year = new Date().getFullYear();
-  const cleanId = (studentId || 'STU').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(-4).padStart(4, '0');
+  const words = (studentNameOrId || 'BCC')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const tag =
+    words.length >= 2
+      ? (words[0][0] + words[words.length - 1].slice(0, 3)).replace(/[^a-zA-Z0-9]/g, '').toUpperCase().padEnd(4, 'X')
+      : (studentNameOrId || 'BCC1').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4).padEnd(4, 'X');
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let rand = '';
   for (let i = 0; i < 6; i++) {
     rand += chars[Math.floor(Math.random() * chars.length)];
   }
-  return `BCC-CBIS15-${year}-${cleanId}-${rand}`;
+  return `BCC-CBIS15-${year}-${tag}-${rand}`;
 }

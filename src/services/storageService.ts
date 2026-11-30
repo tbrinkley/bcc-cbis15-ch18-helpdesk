@@ -47,7 +47,7 @@ function writeLocalJson(key: string, data: unknown) {
  * Downscales & JPEG-compresses uploaded screenshots cleanly before storing in localStorage
  * or uploading to Firebase Storage (keeps full legibility for Packet Tracer CLI text while staying compact).
  */
-export async function compressImageFile(file: File, maxDim = 1280, quality = 0.82): Promise<string> {
+export async function compressImageFile(file: File, maxDim = 1024, quality = 0.72): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -96,53 +96,91 @@ function ensureLocalCohortSeeded() {
 }
 
 export async function saveUserProfile(profile: UserProfile): Promise<void> {
-  if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'users', profile.uid), profile, { merge: true });
-    return;
-  }
   const all = readLocalJson<Record<string, UserProfile>>(LOCAL_KEYS.users, {});
   all[profile.uid] = profile;
   writeLocalJson(LOCAL_KEYS.users, all);
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await setDoc(doc(db, 'users', profile.uid), profile, { merge: true });
+    } catch (err) {
+      console.warn('Firestore profile sync warning (local copy saved):', err);
+    }
+  }
 }
 
 export async function loadUserProfile(uid: string): Promise<UserProfile | null> {
   if (isFirebaseConfigured && db) {
-    const snap = await getDoc(doc(db, 'users', uid));
-    return snap.exists() ? (snap.data() as UserProfile) : null;
+    try {
+      const snap = await getDoc(doc(db, 'users', uid));
+      if (snap.exists()) return snap.data() as UserProfile;
+    } catch {
+      // fall through to local copy
+    }
   }
   const all = readLocalJson<Record<string, UserProfile>>(LOCAL_KEYS.users, {});
   return all[uid] || null;
 }
 
 export async function loadStudentProgress(uid: string): Promise<StudentLabRecord | null> {
+  const localRecords = readLocalJson<Record<string, StudentLabRecord>>(LOCAL_KEYS.records, {});
+  const localCopy = localRecords[uid] || null;
+
   if (isFirebaseConfigured && db) {
-    const snap = await getDoc(doc(db, 'labProgress', uid));
-    return snap.exists() ? (snap.data() as StudentLabRecord) : null;
+    try {
+      const snap = await getDoc(doc(db, 'labProgress', uid));
+      if (snap.exists()) {
+        const remote = snap.data() as StudentLabRecord;
+        // Prefer whichever copy was updated most recently
+        if (localCopy && new Date(localCopy.lastActiveAt).getTime() > new Date(remote.lastActiveAt).getTime()) {
+          return localCopy;
+        }
+        return remote;
+      }
+    } catch {
+      // offline fallback to local copy
+    }
   }
-  ensureLocalCohortSeeded();
-  const all = readLocalJson<Record<string, StudentLabRecord>>(LOCAL_KEYS.records, {});
-  return all[uid] || null;
+  return localCopy;
 }
 
 export async function saveStudentProgress(record: StudentLabRecord): Promise<void> {
-  if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'labProgress', record.userId), record, { merge: true });
-    return;
-  }
-  ensureLocalCohortSeeded();
+  // Always persist a local copy so page refresh never loses progress
   const all = readLocalJson<Record<string, StudentLabRecord>>(LOCAL_KEYS.records, {});
   all[record.userId] = record;
-  writeLocalJson(LOCAL_KEYS.records, all);
+  try {
+    localStorage.setItem(LOCAL_KEYS.records, JSON.stringify(all));
+  } catch {
+    // If localStorage is tight due to many screenshots, keep current user's record with thumbnails intact
+    try {
+      const onlyCurrent: Record<string, StudentLabRecord> = { [record.userId]: record };
+      localStorage.setItem(LOCAL_KEYS.records, JSON.stringify(onlyCurrent));
+    } catch (innerErr) {
+      console.warn('LocalStorage quota warning:', innerErr);
+    }
+  }
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await setDoc(doc(db, 'labProgress', record.userId), record, { merge: true });
+    } catch (err) {
+      console.warn('Firestore progress sync warning (local copy saved):', err);
+    }
+  }
 }
 
 export async function saveCertificateRecord(cert: CertificateRecord): Promise<void> {
-  if (isFirebaseConfigured && db) {
-    await setDoc(doc(db, 'certificates', cert.verificationId), cert, { merge: true });
-    return;
-  }
   const all = readLocalJson<Record<string, CertificateRecord>>(LOCAL_KEYS.certificates, {});
   all[cert.verificationId] = cert;
   writeLocalJson(LOCAL_KEYS.certificates, all);
+
+  if (isFirebaseConfigured && db) {
+    try {
+      await setDoc(doc(db, 'certificates', cert.verificationId), cert, { merge: true });
+    } catch (err) {
+      console.warn('Firestore certificate sync warning (local copy saved):', err);
+    }
+  }
 }
 
 export async function loadAllStudents(): Promise<StudentLabRecord[]> {

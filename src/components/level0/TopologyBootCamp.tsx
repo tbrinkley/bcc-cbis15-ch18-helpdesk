@@ -24,13 +24,32 @@ export function TopologyBootCamp() {
   const { user } = useAuth();
   const { record, referenceScreens, completeLevel0Station, setActiveView } = useLabProgress();
 
+  const stationStorageKey = user ? `bcc_cbis15_l0_station_${user.uid}` : null;
+
   const initialStation = useMemo(() => {
     if (!record) return 1;
+    if (stationStorageKey) {
+      const saved = Number(localStorage.getItem(stationStorageKey));
+      if (saved >= 1 && saved <= 6) {
+        const unlocked = saved === 1 || Boolean(record.level0.stations[saved - 1]?.completed);
+        if (unlocked) return saved;
+      }
+    }
     const firstPending = LEVEL0_STATIONS.find((s) => !record.level0.stations[s.stationId]?.completed);
     return firstPending ? firstPending.stationId : 6;
-  }, [record]);
+  }, [record, stationStorageKey]);
 
-  const [selectedStationId, setSelectedStationId] = useState<number>(initialStation);
+  const [selectedStationId, setSelectedStationIdState] = useState<number>(initialStation);
+  const setSelectedStationId = (stationId: number) => {
+    setSelectedStationIdState(stationId);
+    if (stationStorageKey) {
+      try {
+        localStorage.setItem(stationStorageKey, String(stationId));
+      } catch {
+        // ignore
+      }
+    }
+  };
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; title: string; caption?: string } | null>(

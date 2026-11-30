@@ -7,7 +7,6 @@ import { TopNavBar } from './components/layout/TopNavBar';
 import { TopologyBootCamp } from './components/level0/TopologyBootCamp';
 import { TicketWorkspace } from './components/workspace/TicketWorkspace';
 import { CompletionCertificate } from './components/certificate/CompletionCertificate';
-import { InstructorDashboard } from './components/instructor/InstructorDashboard';
 
 function HelpDeskShell() {
   const { user, loading } = useAuth();
@@ -33,7 +32,7 @@ function HelpDeskShell() {
       <div className="flex min-h-screen items-center justify-center bg-slate-100 dark:bg-[#0b1117]">
         <div className="flex items-center gap-2.5 text-sm font-semibold text-slate-600 dark:text-slate-300">
           <Loader2 className="h-5 w-5 animate-spin text-sky-600" />
-          Loading student troubleshooting ledger...
+          Restoring your troubleshooting progress...
         </div>
       </div>
     );
@@ -43,9 +42,7 @@ function HelpDeskShell() {
     <div className="min-h-screen bg-slate-100 text-slate-900 transition-colors dark:bg-[#0b1117] dark:text-slate-100">
       <TopNavBar />
       <main className="pb-12">
-        {activeView === 'instructor' && user.role === 'instructor' ? (
-          <InstructorDashboard />
-        ) : activeView === 'level0' ? (
+        {activeView === 'level0' ? (
           <TopologyBootCamp />
         ) : activeView === 'level1' ? (
           <TicketWorkspace levelId={1} />

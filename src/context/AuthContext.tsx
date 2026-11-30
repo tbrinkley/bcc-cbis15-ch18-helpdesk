@@ -1,26 +1,15 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
-  createUserWithEmailAndPassword,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
+  signInAnonymously,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
-import { auth, INSTRUCTOR_PASSCODE, isFirebaseConfigured } from '../services/firebase';
+import { auth, isFirebaseConfigured } from '../services/firebase';
 import { loadUserProfile, saveUserProfile } from '../services/storageService';
-import type { UserProfile, UserRole } from '../types';
+import type { UserProfile } from '../types';
 
 interface SignInStudentInput {
   fullName: string;
-  email: string;
-  studentId: string;
-  password?: string;
-}
-
-interface SignInInstructorInput {
-  fullName: string;
-  email: string;
-  passcode: string;
-  password?: string;
 }
 
 interface AuthContextValue {
@@ -28,53 +17,56 @@ interface AuthContextValue {
   loading: boolean;
   isLiveFirebase: boolean;
   signInStudent: (input: SignInStudentInput) => Promise<void>;
-  signInInstructor: (input: SignInInstructorInput) => Promise<void>;
-  signInDemoAccount: (preset: 'new-student' | 'completed-student' | 'instructor') => Promise<void>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
-const ACTIVE_LOCAL_SESSION_KEY = 'bcc_cbis15_active_user_v1';
+const ACTIVE_LOCAL_SESSION_KEY = 'bcc_cbis15_active_user_v2';
 
-function slugifyUid(email: string, studentId: string): string {
-  const clean = `${email}-${studentId}`
+function slugifyNameUid(fullName: string): string {
+  const clean = fullName
+    .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
-  return `stu-${clean.slice(0, 42)}`;
+  return `bcc-stu-${clean.slice(0, 48) || 'student'}`;
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState<UserProfile | null>(() => {
+    try {
+      const raw = localStorage.getItem(ACTIVE_LOCAL_SESSION_KEY);
+      if (raw) {
+        return JSON.parse(raw) as UserProfile;
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(isFirebaseConfigured);
 
   useEffect(() => {
     if (isFirebaseConfigured && auth) {
       const unsub = onAuthStateChanged(auth, async (fbUser) => {
         if (!fbUser) {
-          setUser(null);
+          // Keep local session if already present so page refresh never loses progress
           setLoading(false);
           return;
         }
         try {
-          const profile = await loadUserProfile(fbUser.uid);
-          if (profile) {
-            setUser(profile);
+          const localRaw = localStorage.getItem(ACTIVE_LOCAL_SESSION_KEY);
+          if (localRaw) {
+            setUser(JSON.parse(localRaw) as UserProfile);
           } else {
-            const fallbackProfile: UserProfile = {
-              uid: fbUser.uid,
-              fullName: fbUser.displayName || fbUser.email?.split('@')[0] || 'BCC Student',
-              email: fbUser.email || '',
-              studentId: fbUser.uid.slice(0, 8).toUpperCase(),
-              role: 'student',
-              createdAt: new Date().toISOString(),
-              lastLoginAt: new Date().toISOString(),
-            };
-            await saveUserProfile(fallbackProfile);
-            setUser(fallbackProfile);
+            const profile = await loadUserProfile(fbUser.uid);
+            if (profile) {
+              localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, JSON.stringify(profile));
+              setUser(profile);
+            }
           }
         } catch (err) {
-          console.error('Failed loading Firebase user profile:', err);
+          console.error('Failed restoring Firebase user profile:', err);
         } finally {
           setLoading(false);
         }
@@ -82,161 +74,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return unsub;
     }
 
-    // Local Sandbox mode session restoration
-    try {
-      const raw = localStorage.getItem(ACTIVE_LOCAL_SESSION_KEY);
-      if (raw) {
-        setUser(JSON.parse(raw) as UserProfile);
-      }
-    } catch {
-      // ignore corrupted storage
-    }
     setLoading(false);
     return undefined;
   }, []);
 
   const persistLocalSession = (profile: UserProfile) => {
-    localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, JSON.stringify(profile));
+    try {
+      localStorage.setItem(ACTIVE_LOCAL_SESSION_KEY, JSON.stringify(profile));
+    } catch (err) {
+      console.warn('Unable to write active session to localStorage:', err);
+    }
     setUser(profile);
   };
 
   const signInStudent = async (input: SignInStudentInput) => {
     const fullName = input.fullName.trim();
-    const email = input.email.trim().toLowerCase();
-    const studentId = input.studentId.trim().toUpperCase();
-
-    if (!fullName || !email || !studentId) {
-      throw new Error('Please enter your Full Name, Student Email, and Student ID.');
+    if (fullName.length < 2) {
+      throw new Error('Please enter your full name (first and last name).');
     }
 
     const now = new Date().toISOString();
+    let uid = slugifyNameUid(fullName);
 
     if (isFirebaseConfigured && auth) {
-      const password = input.password?.trim() || `BCC-${studentId}-CBIS15!`;
-      let uid: string;
       try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
+        const cred = await signInAnonymously(auth);
         uid = cred.user.uid;
-      } catch {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        uid = cred.user.uid;
+      } catch (err) {
+        console.warn('Falling back to local identity:', err);
       }
-      const existing = await loadUserProfile(uid);
-      const profile: UserProfile = {
-        uid,
-        fullName,
-        email,
-        studentId,
-        role: existing?.role || 'student',
-        createdAt: existing?.createdAt || now,
-        lastLoginAt: now,
-      };
-      await saveUserProfile(profile);
-      setUser(profile);
-      return;
     }
 
-    const uid = slugifyUid(email, studentId);
     const existing = await loadUserProfile(uid);
     const profile: UserProfile = {
       uid,
       fullName,
-      email,
-      studentId,
+      email: '',
+      studentId: '',
       role: 'student',
       createdAt: existing?.createdAt || now,
       lastLoginAt: now,
     };
-    await saveUserProfile(profile);
-    persistLocalSession(profile);
-  };
-
-  const signInInstructor = async (input: SignInInstructorInput) => {
-    const fullName = input.fullName.trim() || 'CBIS 15 Instructor';
-    const email = input.email.trim().toLowerCase();
-    const passcode = input.passcode.trim();
-
-    if (!email) {
-      throw new Error('Please enter your instructor email address.');
-    }
-    if (passcode !== INSTRUCTOR_PASSCODE) {
-      throw new Error(`Invalid Instructor Access Code. (Default sandbox code: ${INSTRUCTOR_PASSCODE})`);
-    }
-
-    const now = new Date().toISOString();
-
-    if (isFirebaseConfigured && auth) {
-      const password = input.password?.trim() || `${passcode}-99!`;
-      let uid: string;
-      try {
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        uid = cred.user.uid;
-      } catch {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        uid = cred.user.uid;
-      }
-      const profile: UserProfile = {
-        uid,
-        fullName,
-        email,
-        studentId: 'FACULTY',
-        role: 'instructor',
-        createdAt: now,
-        lastLoginAt: now,
-      };
-      await saveUserProfile(profile);
-      setUser(profile);
-      return;
-    }
-
-    const profile: UserProfile = {
-      uid: `inst-${email.replace(/[^a-z0-9]/g, '-')}`,
-      fullName,
-      email,
-      studentId: 'FACULTY',
-      role: 'instructor',
-      createdAt: now,
-      lastLoginAt: now,
-    };
-    await saveUserProfile(profile);
-    persistLocalSession(profile);
-  };
-
-  const signInDemoAccount = async (preset: 'new-student' | 'completed-student' | 'instructor') => {
-    const now = new Date().toISOString();
-    let profile: UserProfile;
-
-    if (preset === 'instructor') {
-      profile = {
-        uid: 'demo-instructor-bcc',
-        fullName: 'Prof. R. Delgado (CBIS 15)',
-        email: 'rdelgado@barstow.edu',
-        studentId: 'FACULTY-CBIS15',
-        role: 'instructor' as UserRole,
-        createdAt: now,
-        lastLoginAt: now,
-      };
-    } else if (preset === 'completed-student') {
-      profile = {
-        uid: 'demo-student-maya',
-        fullName: 'Maya Alvarez',
-        email: 'malvarez@my.barstow.edu',
-        studentId: 'BCC904122',
-        role: 'student' as UserRole,
-        createdAt: '2026-11-28T17:12:00.000Z',
-        lastLoginAt: now,
-      };
-    } else {
-      profile = {
-        uid: 'demo-student-alex',
-        fullName: 'Alex Rivera',
-        email: 'arivera@my.barstow.edu',
-        studentId: 'BCC905401',
-        role: 'student' as UserRole,
-        createdAt: now,
-        lastLoginAt: now,
-      };
-    }
 
     await saveUserProfile(profile);
     persistLocalSession(profile);
@@ -244,7 +122,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     if (isFirebaseConfigured && auth) {
-      await firebaseSignOut(auth);
+      try {
+        await firebaseSignOut(auth);
+      } catch {
+        // ignore
+      }
     }
     localStorage.removeItem(ACTIVE_LOCAL_SESSION_KEY);
     setUser(null);
@@ -257,8 +139,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isLiveFirebase: isFirebaseConfigured,
         signInStudent,
-        signInInstructor,
-        signInDemoAccount,
         signOut,
       }}
     >

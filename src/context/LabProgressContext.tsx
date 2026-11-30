@@ -30,8 +30,10 @@ export type ActiveView =
   | 'level3'
   | 'level4'
   | 'level5'
-  | 'certificate'
-  | 'instructor';
+  | 'certificate';
+
+const VALID_VIEWS: ActiveView[] = ['level0', 'level1', 'level2', 'level3', 'level4', 'level5', 'certificate'];
+const ACTIVE_VIEW_PREFIX = 'bcc_cbis15_active_view_';
 
 interface LabProgressContextValue {
   record: StudentLabRecord | null;
@@ -156,7 +158,7 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
   const [referenceScreens, setReferenceScreens] = useState<ReferenceScreenConfig[]>(
     DEFAULT_REFERENCE_SCREENS
   );
-  const [activeView, setActiveView] = useState<ActiveView>('level0');
+  const [activeView, setActiveViewState] = useState<ActiveView>('level0');
   const [sessionDeltaSeconds, setSessionDeltaSeconds] = useState(0);
   const [geminiLive, setGeminiLive] = useState(false);
   const [geminiModel, setGeminiModel] = useState('offline-simulator');
@@ -164,6 +166,20 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
   const recordRef = useRef<StudentLabRecord | null>(null);
   const sessionStartRef = useRef<string>(new Date().toISOString());
   const sessionDeltaRef = useRef<number>(0);
+
+  const setActiveView = useCallback(
+    (view: ActiveView) => {
+      setActiveViewState(view);
+      if (user?.uid) {
+        try {
+          localStorage.setItem(`${ACTIVE_VIEW_PREFIX}${user.uid}`, view);
+        } catch {
+          // ignore
+        }
+      }
+    },
+    [user?.uid]
+  );
 
   useEffect(() => {
     recordRef.current = record;
@@ -182,7 +198,7 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
     loadReferenceScreens().then(setReferenceScreens);
   }, []);
 
-  // Load user's lab progress whenever signed-in user changes
+  // Load user's lab progress whenever signed-in user changes & restore exact saved spot
   useEffect(() => {
     if (!user) {
       setRecord(null);
@@ -202,26 +218,43 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
         createEmptyStudentRecord({
           uid: user.uid,
           fullName: user.fullName,
-          email: user.email,
-          studentId: user.studentId,
-          role: user.role,
+          email: '',
+          studentId: '',
+          role: 'student',
         });
 
       const normalized = recalculateScores(loaded);
       setRecord(normalized);
       await saveStudentProgress(normalized);
 
-      if (user.role === 'instructor') {
-        setActiveView('instructor');
+      // Restore exact page/level the student was on before refreshing
+      const savedView = localStorage.getItem(`${ACTIVE_VIEW_PREFIX}${user.uid}`) as ActiveView | null;
+      const canOpenSavedView = (v: ActiveView | null): v is ActiveView => {
+        if (!v || !VALID_VIEWS.includes(v)) return false;
+        if (v === 'level0') return true;
+        if (v === 'certificate') {
+          return (
+            normalized.level0.completed &&
+            ([1, 2, 3, 4, 5] as const).every((id) => normalized.levels[id].completed)
+          );
+        }
+        const lvlNum = Number(v.replace('level', '')) as 1 | 2 | 3 | 4 | 5;
+        if (!normalized.level0.completed) return false;
+        if (lvlNum === 1) return true;
+        return Boolean(normalized.levels[(lvlNum - 1) as 1 | 2 | 3 | 4]?.completed);
+      };
+
+      if (canOpenSavedView(savedView)) {
+        setActiveViewState(savedView);
       } else if (normalized.certificate) {
-        setActiveView('certificate');
+        setActiveViewState('certificate');
       } else if (!normalized.level0.completed) {
-        setActiveView('level0');
+        setActiveViewState('level0');
       } else {
         const nextIncomplete = ([1, 2, 3, 4, 5] as const).find(
           (id) => !normalized.levels[id].completed
         );
-        setActiveView(nextIncomplete ? (`level${nextIncomplete}` as ActiveView) : 'certificate');
+        setActiveViewState(nextIncomplete ? (`level${nextIncomplete}` as ActiveView) : 'certificate');
       }
     })();
 
@@ -230,9 +263,9 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
     };
   }, [user]);
 
-  // Accurate multi-session elapsed timer (ticks every 1s while tab is visible, flushes every 15s & on unload)
+  // Accurate multi-session elapsed timer (ticks every 1s, flushes locally every 5s + on visibility/pagehide/unload)
   useEffect(() => {
-    if (!user || user.role !== 'student') return;
+    if (!user) return;
 
     const tick = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -266,13 +299,21 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
       void saveStudentProgress(updated);
     };
 
-    const periodicFlush = window.setInterval(flushTimer, 15000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushTimer();
+    };
+
+    const periodicFlush = window.setInterval(flushTimer, 5000);
     window.addEventListener('beforeunload', flushTimer);
+    window.addEventListener('pagehide', flushTimer);
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       window.clearInterval(tick);
       window.clearInterval(periodicFlush);
       window.removeEventListener('beforeunload', flushTimer);
+      window.removeEventListener('pagehide', flushTimer);
+      document.removeEventListener('visibilitychange', onVisibility);
       flushTimer();
     };
   }, [user]);
@@ -297,7 +338,7 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
 
     const feedback = await generateCertificateFeedback(withElapsed);
     const cert: CertificateRecord = {
-      verificationId: generateVerificationId(withElapsed.studentId),
+      verificationId: generateVerificationId(withElapsed.fullName),
       userId: withElapsed.userId,
       studentName: withElapsed.fullName,
       studentEmail: withElapsed.email,
