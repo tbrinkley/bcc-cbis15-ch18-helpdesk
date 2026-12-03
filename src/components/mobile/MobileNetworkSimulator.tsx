@@ -610,7 +610,7 @@ export function MobileNetworkSimulator({
     context.kind === 'level0'
       ? `Ch18_BASELINE.pkt (Station 0.${context.stationId})`
       : `Ch18_Lab_Fault0${context.levelId}${
-          context.levelId === 4 ? '_v3' : context.levelId === 5 ? '_v2' : ''
+          context.levelId === 4 ? '_v4' : context.levelId === 5 ? '_v2' : ''
         }.pkt (Level ${context.levelId})`;
   const scenarioSeed = context.kind === 'level0' ? context.stationId : 10 + context.levelId;
 
