@@ -2,7 +2,8 @@ import { useState } from 'react';
 import {
   Award,
   CheckCircle2,
-  Printer,
+  Download,
+  Loader2,
   Copy,
   Check,
   Clock,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { COMPTIA_SEVEN_STEPS, COURSE_META, TICKET_LEVELS } from '../../data/curriculum';
+import { downloadCertificatePng } from '../../services/certificatePngRenderer';
 import {
   formatDateOnly,
   formatDateTimeReadable,
@@ -443,6 +445,9 @@ export function CompletionCertificate() {
   const { record, setActiveView, regenerateCertificateFeedback } = useLabProgress();
   const [copied, setCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [downloadingPng, setDownloadingPng] = useState(false);
+  const [downloadedPng, setDownloadedPng] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   if (!record) return null;
 
@@ -506,6 +511,22 @@ export function CompletionCertificate() {
     }
   };
 
+  const handleDownloadPng = async () => {
+    setDownloadingPng(true);
+    setDownloadError(null);
+    try {
+      await downloadCertificatePng(cert);
+      setDownloadedPng(true);
+      setTimeout(() => setDownloadedPng(false), 2600);
+    } catch (err) {
+      setDownloadError(
+        err instanceof Error ? err.message : 'Unable to generate PNG certificate. Please try again.'
+      );
+    } finally {
+      setDownloadingPng(false);
+    }
+  };
+
   const awardSpeech = `Barstow Community College Official Academic Credential. Certificate of Network Troubleshooting Mastery. Awarded to ${
     cert.studentName
   } for ${cert.courseName}. Final Verified Score: ${cert.finalScore.toFixed(
@@ -530,8 +551,8 @@ export function CompletionCertificate() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-3 py-6 sm:px-6">
-      {/* Action Bar (hidden when printing) */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#121a24]">
+      {/* Certificate Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#121a24]">
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <ShieldCheck className="h-4 w-4 text-emerald-500" />
           <span>
@@ -560,18 +581,38 @@ export function CompletionCertificate() {
           </button>
           <button
             type="button"
-            id="print-certificate-btn"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700"
+            id="download-certificate-png-btn"
+            onClick={handleDownloadPng}
+            disabled={downloadingPng}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-sky-700 disabled:cursor-wait disabled:opacity-70"
           >
-            <Printer className="h-3.5 w-3.5" />
-            Print / Save PDF Certificate
+            {downloadingPng ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : downloadedPng ? (
+              <Check className="h-3.5 w-3.5 text-emerald-200" />
+            ) : (
+              <Download className="h-3.5 w-3.5" />
+            )}
+            {downloadingPng
+              ? 'Generating PNG...'
+              : downloadedPng
+                ? 'PNG Downloaded!'
+                : 'Download Certificate (PNG)'}
           </button>
         </div>
       </div>
 
-      {/* Printable Official Ornate Academic Diploma Sheet */}
-      <article className="certificate-print-sheet cert-diploma-outer rounded-[22px] p-[5px] text-slate-900">
+      {downloadError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200"
+        >
+          {downloadError}
+        </div>
+      )}
+
+      {/* Official Ornate Academic Diploma Sheet */}
+      <article className="cert-diploma-outer rounded-[22px] p-[5px] text-slate-900">
         {/* Deep Royal Navy Inner Frame Rim */}
         <div className="overflow-hidden rounded-[18px] border-[3px] border-[#0a162c] bg-[#0a162c]">
           {/* Top Regal Institutional Masthead */}

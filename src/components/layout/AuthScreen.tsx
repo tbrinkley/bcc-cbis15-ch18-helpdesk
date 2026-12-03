@@ -323,12 +323,12 @@ export function AuthScreen() {
                   id="auth-card-cert"
                   compact
                   label="Official BCC Completion Certificate"
-                  text="Official Barstow Community College Completion Certificate. Includes your 100-point score breakdown, multi-session elapsed timer, Verification ID, Golden BCC Seal, faculty endorsements, and printable PDF for Canvas."
+                  text="Official Barstow Community College Completion Certificate. Includes your 100-point score breakdown, multi-session elapsed timer, Verification ID, Golden BCC Seal, faculty endorsements, and downloadable PNG certificate for Canvas."
                 />
               </div>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                100-point rubric with multi-session elapsed timer, Verification ID, Golden BCC Seal, and printable
-                certificate to submit in Canvas.
+                100-point rubric with multi-session elapsed timer, Verification ID, Golden BCC Seal, and downloadable
+                PNG certificate to submit in Canvas.
               </p>
             </div>
           </div>

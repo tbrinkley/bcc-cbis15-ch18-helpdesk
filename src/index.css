@@ -115,6 +115,18 @@
   }
 }
 
+@keyframes holoNameScanFlow {
+  0% {
+    background-position: 0px 0px, 0px 0px, 0% 50%;
+  }
+  50% {
+    background-position: 0px 9px, 0px 0px, 100% 50%;
+  }
+  100% {
+    background-position: 0px 18px, 0px 0px, 0% 50%;
+  }
+}
+
 .cert-security-inset {
   position: relative;
   overflow: hidden;
@@ -137,38 +149,59 @@
   background-image:
     repeating-linear-gradient(
       0deg,
-      rgba(15, 23, 42, 0.095) 0px,
-      rgba(15, 23, 42, 0.095) 1px,
+      rgba(15, 23, 42, 0.05) 0px,
+      rgba(15, 23, 42, 0.05) 1px,
       transparent 1px,
-      transparent 4px
+      transparent 5px
     ),
     repeating-linear-gradient(
       -35deg,
-      rgba(2, 132, 199, 0.06) 0px,
-      rgba(2, 132, 199, 0.06) 2px,
+      rgba(2, 132, 199, 0.045) 0px,
+      rgba(2, 132, 199, 0.045) 2px,
       transparent 2px,
-      transparent 11px
+      transparent 12px
     );
-  animation: scanlineDrift 3.5s linear infinite;
+  animation: scanlineDrift 4s linear infinite;
 }
 
 .cert-security-name {
-  background: linear-gradient(
-    90deg,
-    #0c4a6e 0%,
-    #0284c7 18%,
-    #0d9488 34%,
-    #b45309 50%,
-    #be123c 66%,
-    #1d4ed8 82%,
-    #0c4a6e 100%
-  );
-  background-size: 260% 100%;
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.78) 0px,
+      rgba(255, 255, 255, 0.78) 1.35px,
+      rgba(7, 18, 38, 0.36) 1.35px,
+      rgba(7, 18, 38, 0.36) 2px,
+      transparent 2px,
+      transparent 4.5px
+    ),
+    repeating-linear-gradient(
+      -32deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 1px,
+      transparent 1px,
+      transparent 9px
+    ),
+    linear-gradient(
+      90deg,
+      #082f49 0%,
+      #0284c7 18%,
+      #0d9488 35%,
+      #b45309 52%,
+      #be123c 68%,
+      #1d4ed8 84%,
+      #082f49 100%
+    );
+  background-size:
+    100% 4.5px,
+    100% 100%,
+    260% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  animation: holoGradientFlow 5.5s linear infinite;
-  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9));
+  -webkit-text-stroke: 0.55px rgba(12, 29, 61, 0.32);
+  animation: holoNameScanFlow 5.5s linear infinite;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.92));
 }
 
 /* Ornate Ceremonial Diploma Framing & Archival Guilloché Parchment */
@@ -232,42 +265,4 @@
 
 .font-signature-script {
   font-family: 'Great Vibes', 'Pinyon Script', 'Brush Script MT', cursive;
-}
-
-/* Official Certificate Print / Save-as-PDF Styles */
-@media print {
-  @page {
-    size: landscape;
-    margin: 0.35in;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .no-print {
-    display: none !important;
-  }
-
-  .certificate-print-sheet {
-    box-shadow: none !important;
-    margin: 0 !important;
-    max-width: 100% !important;
-    break-inside: avoid !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
-
-  .cert-diploma-outer,
-  .cert-parchment-surface,
-  .cert-masthead-royal,
-  .cert-security-inset,
-  .cert-security-scanlines,
-  .cert-security-name {
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
 }
