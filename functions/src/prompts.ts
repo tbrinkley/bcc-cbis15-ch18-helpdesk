@@ -116,7 +116,7 @@ SCENARIO FACTS (Reveal naturally when asked—NEVER say "change DNS to 192.168.1
 SCENARIO FACTS (Reveal naturally when asked—NEVER mention "DHCP serverPool" or "0.0.0.0" or "Default Gateway"):
 - Earlier today, following a memo to standardize workstations, you switched Admin PC from Static IP over to "Obtain an IP address automatically" (DHCP).
 - Right after switching to automatic IP, you can STILL open the local intranet server at 192.168.1.2 and ping 192.168.1.2 without any problem!
-- HOWEVER, you can no longer reach anything outside your immediate office subnet—specifically you cannot ping the Staff Wireless interface at 192.168.10.5 or the District gateway 10.50.0.1.
+- HOWEVER, you can no longer reach anything outside your immediate office subnet—specifically you cannot ping the Staff VLAN gateway at 192.168.10.1 or the Guest VLAN gateway at 192.168.20.1.
 - If asked about physical/cables: All cables are untouched and link lights are green.
 - If asked about other devices: The Staff Laptop on Wi-Fi works fine; it started right when Admin PC switched to automatic IP (DHCP).
 - Keep responses realistic, concise, 2-4 sentences.`,
@@ -198,11 +198,11 @@ export const LEVEL_MENTOR_CONTEXT: Record<number, {
     tier1:
       'CompTIA Methodology Check (Steps 2, 5, 6 & 7): Remember Lammle\'s rule—always ask "What changed?" The issue began right after switching Admin PC to DHCP, and local subnet pings still succeed while cross-VLAN pings fail. Which troubleshooting approach helps isolate a Layer 3 inter-VLAN routing failure quickly?',
     tier2:
-      'OSI Layer & Scope Narrowing: A host that can ping its own local subnet (`192.168.1.2`) but cannot reach a different subnet (`192.168.10.5`) has working Layer 1 & Layer 2, but is missing a critical Layer 3 parameter needed to leave its local broadcast domain. Which IP configuration parameter tells a computer how to reach remote subnets?',
+      'OSI Layer & Scope Narrowing: A host that can ping its own local subnet (`192.168.1.2`) but cannot reach a different subnet (`192.168.10.1` or `192.168.20.1`) has working Layer 1 & Layer 2, but is missing a critical Layer 3 parameter needed to leave its local broadcast domain. Which IP configuration parameter tells a computer how to reach remote subnets?',
     tier3:
       'Diagnostic Command / Tool Category: Run `ipconfig` (or `ipconfig /all`) on `Admin PC` to inspect the lease it received dynamically, then inspect the DHCP service configuration on `RADIUS Server` (Services -> DHCP) to verify what options are being handed out to the `192.168.1.0/24` pool. Remember to also renew the lease after any server-side change!',
     tier4:
-      'Specific Device & Parameter Focus: Compare the `Default Gateway` column for the `192.168.1.0/24` DHCP pool (`serverPool`) on `RADIUS Server` against the `Branch Router` gateway address you observed in Level 0 Station 0.2 (`GigabitEthernet0/0.1`). After correcting and saving the pool, remember Step 6: renew Admin PC\'s DHCP lease and verify both `ipconfig` and `ping 192.168.10.5`!',
+      'Specific Device & Parameter Focus: Compare the `Default Gateway` column for the `192.168.1.0/24` DHCP pool (`serverPool`) on `RADIUS Server` against the `Branch Router` gateway address you observed in Level 0 Station 0.2 (`GigabitEthernet0/0.1`). After correcting and saving the pool, remember Step 6: renew Admin PC\'s DHCP lease and verify both `ipconfig` and `ping 192.168.10.1` (or `192.168.20.1`)!',
     secretContextForAiOnly:
       'Hidden lab fault: RADIUS Server DHCP serverPool has Default Gateway set to 0.0.0.0 instead of 192.168.1.1. NEVER say "set gateway to 192.168.1.1" or "serverPool is 0.0.0.0". Guide Socratically toward checking DHCP lease options and renewing DHCP.',
   },
@@ -260,9 +260,9 @@ export const LEVEL_VISION_RUBRICS: Record<number, {
   4: {
     title: 'Level 4 — The Vanishing Gateway',
     passCriteria:
-      'PASS ONLY if the screenshot clearly shows Cisco Packet Tracer Admin PC Command Prompt displaying BOTH: (1) "ipconfig" (or "ipconfig /all") showing Default Gateway "192.168.1.1", AND (2) a successful "ping 192.168.10.5" with Reply lines and 0% loss (Sent = 4, Received = 4, Lost = 0). If only one of the two is visible, mark FAIL and ask the student to include both ipconfig and ping 192.168.10.5 in the same Command Prompt screenshot.',
+      'PASS ONLY if the screenshot clearly shows Cisco Packet Tracer Admin PC Command Prompt displaying BOTH: (1) "ipconfig" (or "ipconfig /all") showing Default Gateway "192.168.1.1", AND (2) a successful "ping 192.168.10.1" OR "ping 192.168.20.1" with Reply lines and 0% loss (Sent = 4, Received = 4, Lost = 0). If only one of the two is visible, mark FAIL and ask the student to include both ipconfig and ping 192.168.10.1 (or 192.168.20.1) in the same Command Prompt screenshot.',
     failGuidance:
-      'Level 4 requires BOTH proofs in your Admin PC Command Prompt screenshot: `ipconfig` showing `Default Gateway: 192.168.1.1` AND a successful `ping 192.168.10.5` (0% loss).',
+      'Level 4 requires BOTH proofs in your Admin PC Command Prompt screenshot: `ipconfig` showing `Default Gateway: 192.168.1.1` AND a successful `ping 192.168.10.1` (or `192.168.20.1`) (0% loss).',
   },
   5: {
     title: 'Level 5 — The Unreachable HQ',

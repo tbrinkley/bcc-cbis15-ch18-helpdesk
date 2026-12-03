@@ -1159,7 +1159,8 @@ export function MobileNetworkSimulator({
                     'ipconfig /renew',
                     'ping 192.168.1.2',
                     'ping intranet.bcc.local',
-                    'ping 192.168.10.5',
+                    'ping 192.168.10.1',
+                    'ping 192.168.20.1',
                     'tracert 10.50.0.10',
                     'cls',
                   ].map((chip) => (

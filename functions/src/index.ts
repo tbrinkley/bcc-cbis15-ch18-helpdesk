@@ -281,7 +281,7 @@ Inspect the uploaded image carefully and return STRICT JSON:
 
         let prompt = '';
         if (taskType === 'level4_step7') {
-          prompt = `Grade this CBIS 15 student's CompTIA Network+ Step 7 Change Documentation Form for Level 4 ("The Vanishing Gateway" — RADIUS Server DHCP serverPool had Default Gateway 0.0.0.0 instead of 192.168.1.1, fixed and verified via DHCP renewal, ipconfig, and ping 192.168.10.5).
+          prompt = `Grade this CBIS 15 student's CompTIA Network+ Step 7 Change Documentation Form for Level 4 ("The Vanishing Gateway" — RADIUS Server DHCP serverPool had Default Gateway 0.0.0.0 instead of 192.168.1.1, fixed and verified via DHCP renewal, ipconfig, and ping 192.168.10.1 or 192.168.20.1).
 
 STUDENT SUBMISSION:
 - Root Cause: ${payload.rootCause || ''}

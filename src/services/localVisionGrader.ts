@@ -711,21 +711,23 @@ export async function gradeScreenshotLocally(params: {
       }
 
       case 4: {
-        // Level 4: REQUIRES BOTH ipconfig showing Default Gateway 192.168.1.1 AND successful ping 192.168.10.5 (0% loss)
+        // Level 4: REQUIRES BOTH ipconfig showing Default Gateway 192.168.1.1 AND successful ping 192.168.10.1 (or 192.168.20.1) (0% loss)
         const hasGateway =
           (/\bipconfig\b/.test(norm) || /\bdefault\s*gateway\b/.test(norm) || /\bfastethernet0\b/.test(norm)) &&
           /192\.168\.1\.1\b/.test(norm);
-        const hasStaffPing = hasSuccessfulPingTo(norm, /192\.168\.10\.5/);
+        const pingedStaffGw = hasSuccessfulPingTo(norm, /192\.168\.10\.1\b/);
+        const pingedGuestGw = hasSuccessfulPingTo(norm, /192\.168\.20\.1\b/);
+        const hasCrossVlanPing = pingedStaffGw || pingedGuestGw;
+        const matchedPingTarget = pingedStaffGw ? '192.168.10.1' : '192.168.20.1';
 
-        if (hasGateway && hasStaffPing) {
+        if (hasGateway && hasCrossVlanPing) {
           return {
             passed: true,
             score: 10,
-            feedback:
-              'Vision Check PASSED (+10/10 pts)! Verified BOTH `ipconfig` with `Default Gateway: 192.168.1.1` AND successful `ping 192.168.10.5` (0% packet loss). Now submit your Step 7 Change Documentation Form below!',
+            feedback: `Vision Check PASSED (+10/10 pts)! Verified BOTH \`ipconfig\` with \`Default Gateway: 192.168.1.1\` AND successful \`ping ${matchedPingTarget}\` (0% packet loss). Now submit your Step 7 Change Documentation Form below!`,
             detectedEvidence: [
               'Verified `ipconfig` displaying Default Gateway `192.168.1.1`',
-              'Verified successful cross-VLAN `ping 192.168.10.5` (0% packet loss)',
+              `Verified successful cross-VLAN \`ping ${matchedPingTarget}\` (0% packet loss)`,
             ],
             fingerprint,
             extractedPreview: preview,
@@ -734,14 +736,16 @@ export async function gradeScreenshotLocally(params: {
         return {
           passed: false,
           score: 0,
-          feedback: !hasGateway && !hasStaffPing
-            ? 'Level 4 requires BOTH `ipconfig` (showing Default Gateway `192.168.1.1`) AND `ping 192.168.10.5` (0% loss) visible in your Admin PC Command Prompt screenshot.'
+          feedback: !hasGateway && !hasCrossVlanPing
+            ? 'Level 4 requires BOTH `ipconfig` (showing Default Gateway `192.168.1.1`) AND `ping 192.168.10.1` (or `192.168.20.1`) (0% loss) visible in your Admin PC Command Prompt screenshot.'
             : !hasGateway
-              ? 'Found `ping 192.168.10.5`, but `ipconfig` showing `Default Gateway: 192.168.1.1` is not visible! Run both `ipconfig` and `ping 192.168.10.5` in Admin PC Command Prompt and paste a screenshot showing both.'
-              : 'Found `ipconfig` with Gateway `192.168.1.1`, but successful `ping 192.168.10.5` (0% loss) is missing! Run `ping 192.168.10.5` right below `ipconfig` and paste a screenshot showing both.',
+              ? `Found \`ping ${matchedPingTarget}\`, but \`ipconfig\` showing \`Default Gateway: 192.168.1.1\` is not visible! Run both \`ipconfig\` and \`ping 192.168.10.1\` (or \`192.168.20.1\`) in Admin PC Command Prompt and paste a screenshot showing both.`
+              : 'Found `ipconfig` with Gateway `192.168.1.1`, but successful `ping 192.168.10.1` (or `192.168.20.1`) (0% loss) is missing! Run `ping 192.168.10.1` (or `192.168.20.1`) right below `ipconfig` and paste a screenshot showing both.',
           detectedEvidence: [
             hasGateway ? 'Found ipconfig Default Gateway 192.168.1.1' : 'Missing ipconfig Default Gateway 192.168.1.1',
-            hasStaffPing ? 'Found successful ping 192.168.10.5' : 'Missing successful ping 192.168.10.5 (0% loss)',
+            hasCrossVlanPing
+              ? `Found successful ping ${matchedPingTarget}`
+              : 'Missing successful ping 192.168.10.1 (or 192.168.20.1) (0% loss)',
           ],
           fingerprint,
           extractedPreview: preview,

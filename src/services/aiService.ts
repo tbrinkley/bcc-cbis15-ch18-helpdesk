@@ -204,13 +204,13 @@ const SIMULATED_PERSONAS: Record<number, { defaultReply: string; rules: ClueRule
         label: 'DHCP Change Timing Confirmed',
         keywords: /\b(change|dhcp|automatic|static|when|before|recent|memo|switch)\b/i,
         reply:
-          "Everything—including pinging 192.168.10.5—worked fine when I had a static IP. The exact moment I switched Admin PC to 'Obtain an IP address automatically' (DHCP), off-subnet pings broke!",
+          "Everything—including pinging 192.168.10.1 and 192.168.20.1—worked fine when I had a static IP. The exact moment I switched Admin PC to 'Obtain an IP address automatically' (DHCP), off-subnet pings broke!",
       },
       {
         label: 'Local vs Cross-Subnet Scope Isolated',
-        keywords: /\b(ping|local|192\.168\.1\.2|192\.168\.10\.5|10\.50|reach|work|fail|remote|subnet|vlan)\b/i,
+        keywords: /\b(ping|local|192\.168\.1\.2|192\.168\.10\.1|192\.168\.20\.1|192\.168\.10\.5|10\.50|reach|work|fail|remote|subnet|vlan)\b/i,
         reply:
-          "I can still ping 192.168.1.2 and load the local intranet on my own subnet, but I get complete timeouts pinging 192.168.10.5 (WLC Staff interface) and 10.50.0.1.",
+          "I can still ping 192.168.1.2 and load the local intranet on my own subnet, but I get complete timeouts pinging 192.168.10.1 (Staff VLAN gateway) and 192.168.20.1 (Guest VLAN gateway).",
       },
       {
         label: 'Physical Layer Ruled Out',
@@ -397,7 +397,7 @@ export async function sendSocraticMentorMessage(params: {
     };
   }
 
-  if (/\b(dhcp|gateway|0\.0\.0\.0|192\.168\.10\.5|subnet|lease|renew)\b/i.test(msg)) {
+  if (/\b(dhcp|gateway|0\.0\.0\.0|192\.168\.10\.1|192\.168\.20\.1|192\.168\.10\.5|subnet|lease|renew)\b/i.test(msg)) {
     return {
       reply:
         'A host can always communicate on its own local subnet using ARP (Layer 2) without a router, but reaching a different subnet like `192.168.10.0/24` strictly requires a valid Layer 3 Default Gateway delivered via static config or DHCP. What Default Gateway did `ipconfig` show on Admin PC after switching to DHCP, and what did you observe inside `RADIUS Server` -> Services -> DHCP?',
@@ -537,7 +537,7 @@ export async function gradeLevel4Documentation(form: {
     /(192\.168\.1\.1|save|renew|dhcp|gateway|pool)/i.test(form.exactFix);
   const hasVerify =
     form.verificationTest.trim().length >= 15 &&
-    /(ipconfig|ping|192\.168\.10\.5|0%|reply)/i.test(form.verificationTest);
+    /(ipconfig|ping|192\.168\.10\.1|192\.168\.20\.1|192\.168\.10\.5|0%|reply)/i.test(form.verificationTest);
   const hasPrevent = form.preventiveMeasure.trim().length >= 18;
 
   const score =
@@ -561,8 +561,8 @@ export async function gradeLevel4Documentation(form: {
         ? 'Clear remediation steps including gateway update & DHCP renewal.'
         : 'Detail setting Default Gateway to 192.168.1.1, saving the pool, and renewing Admin PC DHCP.',
       verificationTest: hasVerify
-        ? 'Solid Step 6 verification citing ipconfig and ping 192.168.10.5.'
-        : 'State the exact verification commands (ipconfig + ping 192.168.10.5 with 0% loss).',
+        ? 'Solid Step 6 verification citing ipconfig and ping 192.168.10.1 / 192.168.20.1.'
+        : 'State the exact verification commands (ipconfig + ping 192.168.10.1 or 192.168.20.1 with 0% loss).',
       preventiveMeasure: hasPrevent
         ? 'Practical preventive measure documented.'
         : 'Add a concrete preventive control (e.g., DHCP change checklist, config backup, or peer review).',

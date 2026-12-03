@@ -329,7 +329,7 @@ export const LEVEL0_STATIONS: Level0StationSpec[] = [
     clickPath: [
       'Click on **Admin PC** at the top of the topology.',
       'Go to the **Desktop** tab and launch **Web Browser**.',
-      'In the URL bar, enter `https://192.168.1.11` and click **Go** (log in with the lab credentials if prompted: `admin` / `Cisco123` or `cisco`).',
+      'In the URL bar, enter `https://192.168.1.11` and click **Go** (log in with the lab credentials if prompted: `admin_AAA001` / `Cisco123` or `cisco`).',
       'Click the **WLANs** menu item in the blue top navigation bar.',
       'Capture a screenshot showing both **BCC-Staff** and **BCC-Guest** listed as **Enabled**.',
     ],
@@ -501,28 +501,28 @@ export const TICKET_LEVELS: TicketLevelSpec[] = [
     callerInitials: 'PR',
     callerDepartment: 'Campus Operations',
     openingMessage:
-      "Hello! I switched Admin PC over to DHCP per the new IT policy. Now I can still ping 192.168.1.2 locally, but I can't ping 192.168.10.5 (the WLC Staff interface) or 10.50.0.1 anymore!",
+      "Hello! I switched Admin PC over to DHCP per the new IT policy. Now I can still ping 192.168.1.2 locally, but I can't ping 192.168.10.1 (the Staff VLAN gateway) or 192.168.20.1 (the Guest VLAN gateway) anymore!",
     ticketSummary:
-      'After switching Admin PC to DHCP, local subnet connectivity works (192.168.1.2), but all cross-subnet/inter-VLAN pings (192.168.10.5, 10.50.0.1) fail. Fix the root cause, verify full functionality, and complete the Step 7 Change Documentation Form.',
+      'After switching Admin PC to DHCP, local subnet connectivity works (192.168.1.2), but all cross-subnet/inter-VLAN pings (192.168.10.1, 192.168.20.1) fail. Fix the root cause, verify full functionality, and complete the Step 7 Change Documentation Form.',
     quickInterviewPrompts: [
       'When did cross-subnet pings stop working—right after switching to DHCP?',
       'Which IP addresses still reply versus which ones time out?',
       'Are other devices on the Staff Wi-Fi working normally?',
     ],
     visionCheckSummary:
-      'Upload an Admin PC Command Prompt screenshot showing BOTH `ipconfig` with `Default Gateway: 192.168.1.1` AND successful `ping 192.168.10.5` (0% loss), plus submit the AI-graded Step 7 Change Documentation Form.',
+      'Upload an Admin PC Command Prompt screenshot showing BOTH `ipconfig` with `Default Gateway: 192.168.1.1` AND successful `ping 192.168.10.1` (or `192.168.20.1`) (0% loss), plus submit the AI-graded Step 7 Change Documentation Form.',
     requiresStep7Doc: true,
     badgeTitle: 'Change Control Steward',
     badgeIcon: 'FileCheck',
     hints: {
       tier1:
-        'CompTIA Methodology Check (Steps 2, 5, 6 & 7): Local subnet pings succeed (`192.168.1.2`), while remote subnet pings (`192.168.10.5`) fail right after enabling DHCP. Using Divide & Conquer at Layer 3, what separates local delivery from routed inter-VLAN delivery?',
+        'CompTIA Methodology Check (Steps 2, 5, 6 & 7): Local subnet pings succeed (`192.168.1.2`), while remote subnet pings (`192.168.10.1` or `192.168.20.1`) fail right after enabling DHCP. Using Divide & Conquer at Layer 3, what separates local delivery from routed inter-VLAN delivery?',
       tier2:
-        'OSI Layer & Scope Narrowing: Reaching `192.168.1.2` proves Layer 1 & Layer 2 work on VLAN 1, while failing to reach `192.168.10.5` points straight to OSI Layer 3 (Network). Which TCP/IP parameter tells a workstation where to send packets bound for OTHER subnets?',
+        'OSI Layer & Scope Narrowing: Reaching `192.168.1.2` proves Layer 1 & Layer 2 work on VLAN 1, while failing to reach `192.168.10.1` or `192.168.20.1` points straight to OSI Layer 3 (Network). Which TCP/IP parameter tells a workstation where to send packets bound for OTHER subnets?',
       tier3:
         'Diagnostic Command / Tool Category: Run `ipconfig` on `Admin PC` to inspect the dynamic lease parameters it received, then check `RADIUS Server` -> Services -> DHCP to inspect what options are configured for the `192.168.1.0/24` pool.',
       tier4:
-        'Specific Device & Parameter Focus: Compare the `Default Gateway` setting inside `RADIUS Server` DHCP `serverPool` against the `Branch Router` `Gi0/0.1` gateway from Station 0.2. Remember Step 6: after saving the DHCP server pool, renew Admin PC\'s DHCP lease and verify both `ipconfig` and `ping 192.168.10.5`!',
+        'Specific Device & Parameter Focus: Compare the `Default Gateway` setting inside `RADIUS Server` DHCP `serverPool` against the `Branch Router` `Gi0/0.1` gateway from Station 0.2. Remember Step 6: after saving the DHCP server pool, renew Admin PC\'s DHCP lease and verify both `ipconfig` and `ping 192.168.10.1` (or `192.168.20.1`)!',
     },
   },
   {

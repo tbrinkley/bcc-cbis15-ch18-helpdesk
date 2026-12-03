@@ -201,7 +201,7 @@ export function buildSampleCohort(): StudentLabRecord[] {
     exactFix:
       'Opened RADIUS Server -> Services -> DHCP, selected serverPool, set Default Gateway to 192.168.1.1, clicked Save, then renewed DHCP lease on Admin PC (ipconfig /renew).',
     verificationTest:
-      'Verified ipconfig displayed Default Gateway 192.168.1.1 and confirmed ping 192.168.10.5 returned 4/4 replies (0% packet loss).',
+      'Verified ipconfig displayed Default Gateway 192.168.1.1 and confirmed ping 192.168.10.1 returned 4/4 replies (0% packet loss).',
     preventiveMeasure:
       'Add a peer-review checklist for DHCP scope edits and store baseline DHCP pool exports in campus network documentation.',
     submittedAt: '2026-11-29T19:37:00.000Z',
