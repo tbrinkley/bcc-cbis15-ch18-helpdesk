@@ -446,8 +446,8 @@ export async function gradeStudentScreenshot(params: {
   existingFingerprints?: Array<{ label: string; hash: string }>;
   onProgress?: (status: string) => void;
 }): Promise<ScreenshotGradeResult> {
-  // Always compute perceptual fingerprint & check anti-duplicate fraud guard first!
-  const { computeImageFingerprint, gradeScreenshotLocally, hammingDistance } = await import(
+  // Always compute high-resolution fingerprint & check anti-duplicate fraud guard first!
+  const { computeImageFingerprint, gradeScreenshotLocally, isDuplicateFingerprint } = await import(
     './localVisionGrader'
   );
   params.onProgress?.('Checking screenshot integrity & anti-duplicate guard...');
@@ -455,7 +455,7 @@ export async function gradeStudentScreenshot(params: {
 
   if (params.existingFingerprints && fingerprint) {
     for (const prev of params.existingFingerprints) {
-      if (hammingDistance(fingerprint, prev.hash) <= 14) {
+      if (isDuplicateFingerprint(fingerprint, prev.hash)) {
         return {
           passed: false,
           score: 0,

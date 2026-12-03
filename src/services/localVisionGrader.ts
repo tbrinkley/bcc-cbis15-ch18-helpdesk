@@ -40,13 +40,47 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Computes a 256-bit perceptual difference hash (17x16 grayscale dHash).
- * Used to catch students pasting the exact same screenshot across multiple stations/levels.
+ * Fast deterministic 128-bit fallback digest when crypto.subtle is unavailable (e.g., non-HTTPS local file).
+ */
+function fallbackHexDigest(bytes: Uint8Array): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  let h3 = 0x85ebca6b;
+  let h4 = 0xc2b2ae35;
+  for (let i = 0; i < bytes.length; i++) {
+    const b = bytes[i];
+    h1 = Math.imul(h1 ^ b, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (b + i), 0x85ebca6b) >>> 0;
+    h3 = Math.imul(h3 ^ (b ^ 0xa5), 0xc2b2ae35) >>> 0;
+    h4 = Math.imul(h4 ^ ((b << 3) | (b >>> 5)), 0x27d4eb2d) >>> 0;
+  }
+  return [h1, h2, h3, h4].map((v) => v.toString(16).padStart(8, '0')).join('');
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle) {
+      const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+  } catch {
+    // fallback below
+  }
+  return fallbackHexDigest(bytes);
+}
+
+/**
+ * Computes a high-resolution text-sensitive image fingerprint (`v2:<rawHash>:<pixelHash>`).
+ * Unlike coarse 17x16 blur hashes (which falsely collide on two different black Packet Tracer
+ * Command Prompt windows), hashing the native dimensions + crisp 320x240 luminance grid reliably
+ * distinguishes different terminal commands while catching exact re-pasted/re-uploaded screenshots.
  */
 export async function computeImageFingerprint(imageDataUrl: string): Promise<string> {
   const img = await loadImage(imageDataUrl);
-  const w = 17;
-  const h = 16;
+  const w = 320;
+  const h = 240;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -56,20 +90,34 @@ export async function computeImageFingerprint(imageDataUrl: string): Promise<str
   ctx.drawImage(img, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h).data;
 
-  const gray: number[] = [];
-  for (let i = 0; i < data.length; i += 4) {
-    gray.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+  // Pack image aspect/dimensions + quantized luminance (re-encode tolerant to +-2 JPEG noise,
+  // yet sensitive to every line of text in a Packet Tracer CLI or Command Prompt window)
+  const buf = new Uint8Array(4 + w * h);
+  buf[0] = (img.width >> 8) & 0xff;
+  buf[1] = img.width & 0xff;
+  buf[2] = (img.height >> 8) & 0xff;
+  buf[3] = img.height & 0xff;
+  for (let i = 0, p = 4; i < data.length; i += 4, p++) {
+    const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    buf[p] = lum & 0xfc; // quantize 2 LSBs to absorb minor PNG/JPEG recompression while keeping crisp text
   }
 
-  let bits = '';
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w - 1; x++) {
-      const left = gray[y * w + x];
-      const right = gray[y * w + x + 1];
-      bits += left > right ? '1' : '0';
-    }
-  }
-  return bits;
+  const rawBytes = new TextEncoder().encode(imageDataUrl);
+  const [rawHex, pixelHex] = await Promise.all([sha256Hex(rawBytes), sha256Hex(buf)]);
+  return `v2:${rawHex.slice(0, 24)}:${pixelHex.slice(0, 32)}`;
+}
+
+/**
+ * Compares two fingerprints cleanly. Legacy v1 blurry 17x16 hashes are ignored so existing
+ * students are never falsely blocked by earlier coarse hashes.
+ */
+export function isDuplicateFingerprint(currentFp: string, previousFp: string): boolean {
+  if (!currentFp || !previousFp) return false;
+  if (!currentFp.startsWith('v2:') || !previousFp.startsWith('v2:')) return false;
+  if (currentFp === previousFp) return true;
+  const [, currRaw, currPix] = currentFp.split(':');
+  const [, prevRaw, prevPix] = previousFp.split(':');
+  return Boolean((currRaw && currRaw === prevRaw) || (currPix && currPix === prevPix));
 }
 
 export function hammingDistance(a: string, b: string): number {
@@ -250,7 +298,7 @@ export async function gradeScreenshotLocally(params: {
   // 1. Anti-Duplicate Fraud Check across other stations/levels
   if (params.existingFingerprints && fingerprint) {
     for (const prev of params.existingFingerprints) {
-      if (hammingDistance(fingerprint, prev.hash) <= 14) {
+      if (isDuplicateFingerprint(fingerprint, prev.hash)) {
         return {
           passed: false,
           score: 0,
