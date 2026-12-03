@@ -26,8 +26,8 @@ A full-stack, gamified IT Service Desk troubleshooting web application for **CBI
   - **Level 1 (`Fault01.pkt`) — The Silent Workstation** (Marcus · `Switch0 Fa0/10` shutdown)
   - **Level 2 (`Fault02.pkt`) — The Mystery Wall Jack** (Elena · `Switch0 Fa0/4` VLAN 20 Guest, zero documentation)
   - **Level 3 (`Fault03.pkt`) — IP Works, Name Fails** (Devon · Static DNS override `1.1.1.1`)
-  - **Level 4 (`Fault04.pkt`) — The Vanishing Gateway** (Priya · RADIUS DHCP `serverPool` Gateway `0.0.0.0` + AI-graded Step 7 Change Documentation Form)
-  - **Level 5 (`Fault05.pkt`) — The Unreachable HQ** (Director Vance · Missing `10.50.0.0/24` route on Branch Router + Escalate to Router Group + `"Mark Solved Locally"` coaching trap)
+  - **Level 4 (`Fault04_v2.pkt`) — The Vanishing Gateway** (Priya · RADIUS DHCP `serverPool` Gateway `0.0.0.0` + AI-graded Step 7 Change Documentation Form)
+  - **Level 5 (`Fault05_v2.pkt`) — The Unreachable HQ** (Director Vance · Missing `10.50.0.0/24` route on Branch Router + Escalate to Router Group + `"Mark Solved Locally"` coaching trap)
 - **Completion Certificate & Instructor Dashboard**
   - Printable/PDF certificate with Student Name, Course, Completion Date, Final Score `/100`, Firestore Verification ID, 7-step CompTIA checklist, Start/End timestamps, cumulative `hh:mm:ss` duration across sessions, and Gemini personalized qualitative feedback.
   - Instructor Dashboard with Setup Wizard, live cohort table, Hint-Tier Usage Analytics, full Student Audit Viewer, and one-click Canvas LMS CSV export.

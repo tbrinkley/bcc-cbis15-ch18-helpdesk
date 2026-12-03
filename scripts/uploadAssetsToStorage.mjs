@@ -22,8 +22,8 @@ const PKT_FILES = [
   'Week 10 - Ch18_Lab_Fault01.pkt',
   'Week 10 - Ch18_Lab_Fault02.pkt',
   'Week 10 - Ch18_Lab_Fault03.pkt',
-  'Week 10 - Ch18_Lab_Fault04.pkt',
-  'Week 10 - Ch18_Lab_Fault05.pkt',
+  'Week 10 - Ch18_Lab_Fault04_v2.pkt',
+  'Week 10 - Ch18_Lab_Fault05_v2.pkt',
 ];
 
 const REFERENCE_SCREENS = [
