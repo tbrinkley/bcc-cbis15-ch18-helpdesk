@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Lock,
   ArrowLeft,
+  Eye,
 } from 'lucide-react';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { COMPTIA_SEVEN_STEPS, COURSE_META, TICKET_LEVELS } from '../../data/curriculum';
@@ -22,6 +23,7 @@ import {
   formatDateTimeReadable,
   formatDurationHMS,
 } from '../../services/sessionTimer';
+import type { CertificateRecord } from '../../types';
 import { ReadAloudButton } from '../common/ReadAloudButton';
 
 /**
@@ -441,7 +443,19 @@ function GoldenBccSeal() {
   );
 }
 
-export function CompletionCertificate() {
+export interface CompletionCertificateProps {
+  previewCert?: CertificateRecord;
+  previewName?: string;
+  onPreviewNameChange?: (name: string) => void;
+  onExitPreview?: () => void;
+}
+
+export function CompletionCertificate({
+  previewCert,
+  previewName,
+  onPreviewNameChange,
+  onExitPreview,
+}: CompletionCertificateProps = {}) {
   const { record, setActiveView, regenerateCertificateFeedback } = useLabProgress();
   const [copied, setCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -449,11 +463,12 @@ export function CompletionCertificate() {
   const [downloadedPng, setDownloadedPng] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
-  if (!record) return null;
+  const isPreview = Boolean(previewCert);
+  if (!isPreview && !record) return null;
 
-  const cert = record.certificate;
+  const cert = previewCert ?? record?.certificate;
 
-  if (!cert) {
+  if (!cert && record) {
     const completedTickets = ([1, 2, 3, 4, 5] as const).filter((id) => record.levels[id].completed).length;
     return (
       <div className="mx-auto max-w-2xl px-4 py-12">
@@ -491,6 +506,8 @@ export function CompletionCertificate() {
       </div>
     );
   }
+
+  if (!cert) return null;
 
   const handleCopyId = async () => {
     try {
@@ -551,6 +568,52 @@ export function CompletionCertificate() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5 px-3 py-6 sm:px-6">
+      {/* Instructor Preview Mode Banner */}
+      {isPreview && (
+        <div
+          id="instructor-preview-banner"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/70 bg-amber-50/95 px-4 py-3 text-amber-950 shadow-xs dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <div className="flex items-center gap-2.5 text-xs">
+            <Eye className="h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+            <div>
+              <p className="font-bold">Instructor Certificate Preview Mode</p>
+              <p className="text-[11px] opacity-85">
+                Verification ID is locked to <strong className="font-mono">SAMPLE-PREVIEW-ONLY</strong> (not valid for
+                Canvas student submission).
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onPreviewNameChange && (
+              <label className="flex items-center gap-1.5 text-xs font-semibold">
+                <span>Test Name:</span>
+                <input
+                  id="preview-student-name-input"
+                  type="text"
+                  value={previewName ?? ''}
+                  onChange={(e) => onPreviewNameChange(e.target.value)}
+                  placeholder="Jordan Martinez"
+                  className="w-44 rounded-lg border border-amber-400/80 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-sky-500 focus:outline-none dark:border-amber-600/60 dark:bg-slate-900 dark:text-white"
+                />
+              </label>
+            )}
+            {onExitPreview && (
+              <button
+                type="button"
+                id="exit-certificate-preview-btn"
+                onClick={onExitPreview}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/60 bg-white px-3 py-1 text-xs font-semibold text-amber-950 transition hover:bg-amber-100 dark:bg-slate-900 dark:text-amber-200 dark:hover:bg-slate-800"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Exit Preview
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Certificate Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 dark:border-slate-800 dark:bg-[#121a24]">
         <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
@@ -570,15 +633,17 @@ export function CompletionCertificate() {
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
             {copied ? 'ID Copied' : 'Copy Verification ID'}
           </button>
-          <button
-            type="button"
-            onClick={handleRegenerate}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            Refresh AI Review
-          </button>
+          {!isPreview && (
+            <button
+              type="button"
+              onClick={handleRegenerate}
+              disabled={refreshing}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              Refresh AI Review
+            </button>
+          )}
           <button
             type="button"
             id="download-certificate-png-btn"
