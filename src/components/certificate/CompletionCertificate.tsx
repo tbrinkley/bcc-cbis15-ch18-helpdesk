@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useLabProgress } from '../../context/LabProgressContext';
 import { COMPTIA_SEVEN_STEPS, COURSE_META, TICKET_LEVELS } from '../../data/curriculum';
+import { trackCertificateDownload } from '../../services/analyticsService';
 import { downloadCertificatePng } from '../../services/certificatePngRenderer';
 import {
   formatDateOnly,
@@ -442,7 +443,7 @@ function GoldenBccSeal() {
 }
 
 export function CompletionCertificate() {
-  const { record, setActiveView, regenerateCertificateFeedback } = useLabProgress();
+  const { record, deviceMode, setActiveView, regenerateCertificateFeedback } = useLabProgress();
   const [copied, setCopied] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [downloadingPng, setDownloadingPng] = useState(false);
@@ -516,6 +517,7 @@ export function CompletionCertificate() {
     setDownloadError(null);
     try {
       await downloadCertificatePng(cert);
+      trackCertificateDownload({ userId: cert.userId, labMode: deviceMode });
       setDownloadedPng(true);
       setTimeout(() => setDownloadedPng(false), 2600);
     } catch (err) {

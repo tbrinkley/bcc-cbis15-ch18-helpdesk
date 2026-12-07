@@ -9,6 +9,7 @@ import {
   saveStudentProgress,
 } from '../services/storageService';
 import { checkAiBackendHealth, generateCertificateFeedback } from '../services/aiService';
+import { trackLabComplete, trackLabProgress } from '../services/analyticsService';
 import { generateVerificationId } from '../services/sessionTimer';
 import { createEmptyStudentRecord } from '../data/seedCohort';
 import { DEFAULT_REFERENCE_SCREENS, TICKET_LEVELS } from '../data/curriculum';
@@ -186,7 +187,9 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
     if (typeof window !== 'undefined' && window.innerWidth < 768) return 'mobile';
     return 'desktop';
   });
+  const deviceModeRef = useRef<DeviceMode>(deviceMode);
   const setDeviceMode = useCallback((mode: DeviceMode) => {
+    deviceModeRef.current = mode;
     setDeviceModeState(mode);
     try {
       localStorage.setItem(DEVICE_MODE_KEY, mode);
@@ -403,6 +406,12 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
     const finalized: StudentLabRecord = { ...withElapsed, certificate: cert };
     await saveCertificateRecord(cert);
     await saveStudentProgress(finalized);
+    trackLabComplete({
+      userId: finalized.userId,
+      scorePercent: cert.finalScore,
+      totalElapsedSeconds: cert.totalElapsedSeconds,
+      labMode: deviceModeRef.current,
+    });
     return finalized;
   }, []);
 
@@ -413,6 +422,23 @@ export function LabProgressProvider({ children }: { children: React.ReactNode })
       const mutated = recalculateScores(mutator(curr));
       setRecord(mutated);
       await saveStudentProgress(mutated);
+
+      if (!curr.level0.completed && mutated.level0.completed) {
+        trackLabProgress({
+          userId: mutated.userId,
+          levelLabel: 'Level 0',
+          labMode: deviceModeRef.current,
+        });
+      }
+      for (const lvlId of [1, 2, 3, 4, 5] as const) {
+        if (!curr.levels[lvlId].completed && mutated.levels[lvlId].completed) {
+          trackLabProgress({
+            userId: mutated.userId,
+            levelLabel: `Level ${lvlId}`,
+            labMode: deviceModeRef.current,
+          });
+        }
+      }
 
       const maybeCert = await issueCertificateIfReady(mutated);
       if (maybeCert !== mutated) {
